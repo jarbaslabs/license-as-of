@@ -27,9 +27,11 @@ if (f) {
       const r = answer(await fetchFacts({ repo, tag, paths: path ? [path] : [], release }), date);
       const h = el('h2', `${r.repo}@${r.tag} on ${r.query_date}: ${r.license_on_date ?? 'not recognised'}`);
       const ul = el('ul');
+      if (r.warning) ul.append(el('li', `Warning: ${r.warning}.`));
       if (how) ul.append(el('li', `No tag given: used ${tag}. How: ${how}.`));
       if (r.change_date) ul.append(el('li', `Change Date: ${r.change_date} (${r.converted ? 'passed' : 'not yet'}), then ${r.change_license}. Rule: ${r.rule}.`));
       if (r.scope) ul.append(el('li', `Scope: ${r.scope}.`));
+      if (r.restriction) ul.append(el('li', `Restriction: ${r.restriction}.`));
       const ev = r.evidence || {};
       const proof = el('p', 'Proof: ');
       const links = [ghLink(ev.license_file, `License file at ${r.tag}`), ghLink(ev.notice_file, 'root notice')].filter(Boolean);
@@ -49,6 +51,10 @@ if (f) {
       if (/rate limit/i.test(err.message || '')) { // your network's GitHub quota is spent: our server has its own
         const s = el('p', 'GitHub limits lookups from your network. '), a = el('a', 'Run this check on our server instead');
         a.href = `/check?${asked}`; s.append(a, ' (the query then goes through us, see Privacy).');
+        nodes.push(s);
+      } else if (/^no license file found/.test(err.message || '')) { // the browser cannot tell a missing tag (no CORS): our server can
+        const s = el('p', ((err.extra && err.extra.hint) || '') + '. '), a = el('a', 'Run this check on our server');
+        a.href = `/check?${asked}`; s.append(a, ' (it says whether the tag exists and lists the latest tags).');
         nodes.push(s);
       }
       out.replaceChildren(...nodes);

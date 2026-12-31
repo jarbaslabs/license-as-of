@@ -25,15 +25,15 @@ function fakeGh() {
     if (u.startsWith('https://api.github.com/repos/norel/repo/releases?')) return Response.json([]);
     if (u.startsWith('https://api.github.com/repos/gone/repo/releases?')) return new Response('', { status: 404 });
     if (u === 'https://github.com/norel/repo/tags.atom') return new Response('<feed><entry><title>2.0.0</title><updated>2024-05-01T00:00:00Z</updated></entry><entry><title>1.0.0</title><updated>2023-01-02T00:00:00Z</updated></entry></feed>');
-    if (u === 'https://raw.githubusercontent.com/norel/repo/1.0.0/LICENSE') return new Response(F.mit);
-    if (u === 'https://github.com/norel/repo/commits/1.0.0.atom') return new Response('');
+    if (u === 'https://raw.githubusercontent.com/norel/repo/refs/tags/1.0.0/LICENSE') return new Response(F.mit);
+    if (u === 'https://github.com/norel/repo/commits/refs/tags/1.0.0.atom') return new Response('');
     if (u.endsWith('/releases/tags/1.0.0')) return new Response('', { status: 404 });
-    if (u.endsWith('/commits/1.0.0')) return Response.json({ commit: { committer: { date: '2023-01-02T00:00:00Z' } }, html_url: 'https://github.com/norel/repo/commit/x' });
-    if (u === 'https://raw.githubusercontent.com/hashicorp/vault/v1.14.2/LICENSE') return new Response(MPL);
-    if (u === 'https://github.com/hashicorp/vault/commits/v1.14.2.atom') return new Response('<feed><entry><updated>2023-08-24T08:00:00Z</updated></entry></feed>');
-    if (u === 'https://github.com/hashicorp/terraform/commits/v9.9.9.atom') return new Response('Not Found', { status: 404 });
+    if (u.endsWith('/commits/refs/tags/1.0.0')) return Response.json({ commit: { committer: { date: '2023-01-02T00:00:00Z' } }, html_url: 'https://github.com/norel/repo/commit/x' });
+    if (u === 'https://raw.githubusercontent.com/hashicorp/vault/refs/tags/v1.14.2/LICENSE') return new Response(MPL);
+    if (u === 'https://github.com/hashicorp/vault/commits/refs/tags/v1.14.2.atom') return new Response('<feed><entry><updated>2023-08-24T08:00:00Z</updated></entry></feed>');
+    if (u === 'https://github.com/hashicorp/terraform/commits/refs/tags/v9.9.9.atom') return new Response('Not Found', { status: 404 });
     if (u === 'https://github.com/hashicorp/terraform/tags.atom') return new Response('<feed><entry><title>v1.17.3</title><updated>2026-12-07T14:06:57Z</updated></entry><entry><title>v1.17.2</title><updated>2026-11-11T11:56:51Z</updated></entry></feed>');
-    if (u === 'https://github.com/nobody/nothing/commits/v1.atom' || u === 'https://github.com/nobody/nothing/tags.atom') return new Response('', { status: 404 });
+    if (u === 'https://github.com/nobody/nothing/commits/refs/tags/v1.atom' || u === 'https://github.com/nobody/nothing/tags.atom') return new Response('', { status: 404 });
     return new Response('nope', { status: 404 });
   };
   return { f, calls };
@@ -105,7 +105,7 @@ test('missing tag: 404 "tag not found" with latest tags and an example, after on
 test('happy path spends no extra call on the tag check', async () => {
   const { f, calls } = fakeGh();
   await handle(req('/api/asof?repo=hashicorp/vault&tag=v1.14.2&date=2023-09-01'), env, { f, cache: null });
-  assert.equal(calls.all.filter((u) => u.includes('/commits/v1.14.2.atom')).length, 1); // only the date lookup
+  assert.equal(calls.all.filter((u) => u.includes('/commits/refs/tags/v1.14.2.atom')).length, 1); // only the date lookup
 });
 
 test('permanent licenses quote the line that names the license', () => {
@@ -251,21 +251,21 @@ test('git symlink LICENSE is followed once (MaxScale LICENSE.TXT -> licenses/LIC
   const seen = [];
   const f = async (u) => {
     seen.push(String(u));
-    const m = { 'https://raw.githubusercontent.com/m/x/t1/LICENSE.TXT': 'licenses/L.TXT',
-      'https://raw.githubusercontent.com/m/x/t1/licenses/L.TXT': BUSL,
-      'https://raw.githubusercontent.com/m/x/t2/LICENSE': 'MIT',
-      'https://raw.githubusercontent.com/m/x/t3/LICENSE': 'A', 'https://raw.githubusercontent.com/m/x/t3/A': 'B' }[String(u)];
+    const m = { 'https://raw.githubusercontent.com/m/x/refs/tags/t1/LICENSE.TXT': 'licenses/L.TXT',
+      'https://raw.githubusercontent.com/m/x/refs/tags/t1/licenses/L.TXT': BUSL,
+      'https://raw.githubusercontent.com/m/x/refs/tags/t2/LICENSE': 'MIT',
+      'https://raw.githubusercontent.com/m/x/refs/tags/t3/LICENSE': 'A', 'https://raw.githubusercontent.com/m/x/refs/tags/t3/A': 'B' }[String(u)];
     return m ? new Response(m) : new Response('', { status: String(u).includes('github.com/m/x/commits') ? 200 : 404 });
   };
   const a = await fetchLicenseAtTag('m/x', 't1', [], f);
-  assert.equal(a.url, 'https://raw.githubusercontent.com/m/x/t1/licenses/L.TXT');
+  assert.equal(a.url, 'https://raw.githubusercontent.com/m/x/refs/tags/t1/licenses/L.TXT');
   assert.equal(a.symlink, 'LICENSE.TXT');
   assert.match(a.text, /Change Date: 2027-04-10/);
   const b = await fetchLicenseAtTag('m/x', 't2', [], f); // a file whose whole text is 'MIT' is not a link
   assert.equal(b.text, 'MIT'); assert.equal(b.path, 'LICENSE');
   const c = await fetchLicenseAtTag('m/x', 't3', [], f); // link to a link: not followed further
   assert.equal(c.text, 'A');
-  assert.ok(!seen.includes('https://raw.githubusercontent.com/m/x/t3/B'));
+  assert.ok(!seen.includes('https://raw.githubusercontent.com/m/x/refs/tags/t3/B'));
 });
 
 test('root LICENSE notice naming BSL as default follows licenses/BSL.txt (CockroachDB v23.1); scope + notice quote in answer', async () => {
@@ -280,16 +280,16 @@ test('root LICENSE notice naming BSL as default follows licenses/BSL.txt (Cockro
   const seen = [];
   const f = async (u) => {
     seen.push(String(u));
-    const m = { 'https://raw.githubusercontent.com/c/r/v1/LICENSE': NOTICE, 'https://raw.githubusercontent.com/c/r/v1/licenses/BSL.txt': BSL,
-      'https://raw.githubusercontent.com/c/r/v2/LICENSE': NOTICE }[String(u)];
+    const m = { 'https://raw.githubusercontent.com/c/r/refs/tags/v1/LICENSE': NOTICE, 'https://raw.githubusercontent.com/c/r/refs/tags/v1/licenses/BSL.txt': BSL,
+      'https://raw.githubusercontent.com/c/r/refs/tags/v2/LICENSE': NOTICE }[String(u)];
     return m ? new Response(m) : new Response('', { status: 404 });
   };
   const facts = await fetchFacts({ repo: 'c/r', tag: 'v1', published: '2023-05-08' }, f);
-  assert.equal(facts.lic.url, 'https://raw.githubusercontent.com/c/r/v1/licenses/BSL.txt');
+  assert.equal(facts.lic.url, 'https://raw.githubusercontent.com/c/r/refs/tags/v1/licenses/BSL.txt');
   const before = answer(facts, '2026-03-31'), after = answer(facts, '2026-04-01');
   assert.equal(before.spdx, 'BUSL-1.1'); assert.equal(after.spdx, 'Apache-2.0'); assert.equal(after.change_date, '2026-04-01');
   assert.match(after.scope, /only source files without another license header/);
-  assert.equal(after.evidence.notice_file, 'https://raw.githubusercontent.com/c/r/v1/LICENSE');
+  assert.equal(after.evidence.notice_file, 'https://raw.githubusercontent.com/c/r/refs/tags/v1/LICENSE');
   assert.match(after.evidence.quotes[0], /unless otherwise noted/);
   // BSL text missing in licenses/: keep the notice (unknown), no guessing.
   const miss = answer(await fetchFacts({ repo: 'c/r', tag: 'v2', published: '2023-05-08' }, f), '2026-12-31');

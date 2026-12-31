@@ -13,13 +13,15 @@
   body { font: 16px/1.55 system-ui, sans-serif; color: var(--fg); background: var(--bg); max-width: 46rem; margin: 0 auto; padding: 1.5rem; }
   h1 { font-size: 1.7rem; line-height: 1.2; } p.lead { color: var(--mut); }
   form { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; } form .full { grid-column: 1 / -1; }
+  @media (max-width: 22.5rem) { form { grid-template-columns: 1fr; } }
   label { display: grid; gap: .2rem; font-size: .9rem; }
   input, button { font: inherit; padding: .5rem; border: 1px solid var(--mut); border-radius: 6px; background: var(--bg); color: var(--fg); min-height: 44px; }
   button { background: var(--acc); color: var(--on-acc); border: 0; cursor: pointer; font-weight: 600; }
   pre { background: rgba(127,127,127,.12); padding: 1rem; overflow-x: auto; border-radius: 6px; font-size: .85rem; }
   table { border-collapse: collapse; width: 100%; font-size: .9rem; } td, th { border-bottom: 1px solid rgba(127,127,127,.3); padding: .4rem; text-align: left; }
+  caption { text-align: left; padding: 0 0 .5rem; color: var(--mut); font-size: .85rem; } caption ~ tbody tr:not(:has(td:nth-child(5))) td:nth-child(2) a { white-space: nowrap; }
   .table-wrap { overflow-x: auto; } .table-wrap td, .table-wrap th { white-space: nowrap; }
-  a { overflow-wrap: anywhere; }
+  a { overflow-wrap: anywhere; } .nw { white-space: nowrap; }
   blockquote { margin: .4rem 0; padding: .3rem .8rem; border-left: 3px solid var(--acc); overflow-wrap: anywhere; }
   .mut { color: var(--mut); font-size: .9rem; } #result h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
   footer { margin-top: 3rem; color: var(--mut); font-size: .85rem; }
@@ -60,7 +62,7 @@
 </tbody>
 </table>
 <p>How BUSL dates work, with a table of popular releases: <a href="/busl-change-date-checker">BUSL Change Date checker: when does a Business Source License version convert?</a></p>
-<p>By version, with proof per tag: <a href="/terraform-last-mpl-version">Terraform last MPL version (1.5.7) and BUSL dates</a>, <a href="/vault-last-mpl-version">Vault last MPL version and BUSL dates</a>, <a href="/redis-last-bsd-version">Redis last BSD version (7.2) and license change</a> and <a href="/elasticsearch-last-apache-version">Elasticsearch last Apache 2.0 version (7.10.2)</a>. CockroachDB, whose root LICENSE points to a BSL file: <a href="/cockroachdb-busl-change-date">CockroachDB BUSL Change Date by version, and the last Apache version</a>. Akka, BUSL since 2.7.0: <a href="/akka-license-change">Akka license change: BUSL Change Date by version, and the last Apache 2.0 version</a>.</p>
+<p>By version, with proof per tag: <a href="/terraform-last-mpl-version">Terraform last MPL version (1.5.7) and BUSL dates</a>, <a href="/vault-last-mpl-version">Vault last MPL version and BUSL dates</a>, <a href="/redis-last-bsd-version">Redis last BSD version (7.2) and license change</a> and <a href="/elasticsearch-last-apache-version">Elasticsearch last Apache 2.0 version (7.10.2)</a>. CockroachDB, whose root LICENSE points to a BSL file: <a href="/cockroachdb-busl-change-date">CockroachDB BUSL Change Date by version, and the last Apache version</a>. Akka, BUSL since 2.7.0: <a href="/akka-license-change">Akka license change: BUSL Change Date by version, and the last Apache 2.0 version</a>. MongoDB, AGPL to SSPL: <a href="/mongodb-license-change">MongoDB license change: last AGPL version and SSPL by version</a>. MinIO, Apache 2.0 to AGPLv3: <a href="/minio-license-change">MinIO license change: last Apache 2.0 release and AGPL by release</a>. Consul, MPL 2.0 to BUSL: <a href="/consul-license-change">Consul license change: last MPL version (1.16.4) and BUSL dates</a>. Grafana, Apache 2.0 to AGPLv3: <a href="/grafana-license-change">Grafana license change: last Apache 2.0 version (7.5.17) and AGPL from 8.0</a>. n8n, Commons Clause to fair-code: <a href="/n8n-sustainable-use-license">n8n license by version: Sustainable Use License since 0.169.0</a>.</p>
 
 <h2>API and MCP (free, no key)</h2>
 <p>JSON API: <code>GET /api/asof?repo=hashicorp/terraform&amp;tag=v1.6.0&amp;date=2026-12-30</code> (optional <code>path</code> for a license file in a subfolder). No version at hand? Send only the date, <code>GET /api/asof?repo=hashicorp/vault&amp;date=2023-09-01</code>, and it uses the highest-version release published on or before that date (<code>tag_resolved</code> in the answer). <a href="/openapi.json">OpenAPI</a>.</p>

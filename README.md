@@ -19,7 +19,12 @@ Live: https://license-as-of.jarbaslabs.dev (free, no key)
   [Redis last BSD version](https://license-as-of.jarbaslabs.dev/redis-last-bsd-version),
   [Elasticsearch last Apache version](https://license-as-of.jarbaslabs.dev/elasticsearch-last-apache-version),
   [CockroachDB BUSL Change Date by version](https://license-as-of.jarbaslabs.dev/cockroachdb-busl-change-date),
-  [Akka license change (last Apache version)](https://license-as-of.jarbaslabs.dev/akka-license-change).
+  [Akka license change (last Apache version)](https://license-as-of.jarbaslabs.dev/akka-license-change),
+  [MongoDB license change (last AGPL version)](https://license-as-of.jarbaslabs.dev/mongodb-license-change),
+  [MinIO license change (last Apache version)](https://license-as-of.jarbaslabs.dev/minio-license-change),
+  [Consul license change (last MPL version)](https://license-as-of.jarbaslabs.dev/consul-license-change),
+  [Grafana license change (last Apache version)](https://license-as-of.jarbaslabs.dev/grafana-license-change),
+  [n8n Sustainable Use License (last Commons Clause version)](https://license-as-of.jarbaslabs.dev/n8n-sustainable-use-license).
 - AI Catalog: https://license-as-of.jarbaslabs.dev/.well-known/ai-catalog.json
 
 Limit: 20 lookups per minute per IP (HTTP 429 with Retry-After). Information, not legal advice.
@@ -73,8 +78,15 @@ GitHub calls per query (Worker, cache cold; cached a day after):
   lists the latest tags: 404 `tag X not found in R` with `latest_tags` (highest version first), `did_you_mean` when
   only the `v` prefix is missing, and `example`. 0 API calls. 404s are cached 10 min (`cached: true`).
 
+- Files are read at `refs/tags/<tag>`, so a branch with the same name as a tag (MongoDB `r3.6.8`) does not change the
+  answer. A ref that is not a tag (branch or commit id) still answers, with `ref_kind: "not a tag"` and a `warning`:
+  GitHub serves commits pushed to any fork under the parent repository's URLs, so only a release tag proves what the
+  owner published. Tags with `@` (monorepos such as `n8n@1.0.0`) work.
+- Apache 2.0 with the Commons Clause answers `Apache-2.0 AND LicenseRef-Commons-Clause` plus a `restriction` field;
+  the n8n Sustainable Use License answers `SUL-1.0`.
+
 ## Site and Worker
-`npm run build` writes `dist/`: the page with an in-browser lookup, the six intent pages, sitemap, robots, llms.txt,
+`npm run build` writes `dist/`: the page with an in-browser lookup, the twelve intent pages, sitemap, robots, llms.txt,
 openapi.json and 404. Optional env: `CF_BEACON_TOKEN` (Cloudflare Web Analytics, cookieless) and `INDEXNOW_KEY`.
 `worker/index.js` serves `dist/` as assets plus `/api/asof`, `/mcp` (tool with `outputSchema`) and `/check`
 (`worker/page.js`, the server-rendered form for browsers without JS; `src/home.js` is the in-browser lookup); `worker/limiter.js` is the per-IP limit
@@ -82,7 +94,8 @@ openapi.json and 404. Optional env: `CF_BEACON_TOKEN` (Cloudflare Web Analytics,
 
 ## SEO intent pages
 `/busl-change-date-checker`, `/terraform-last-mpl-version`, `/vault-last-mpl-version`, `/redis-last-bsd-version`,
-`/elasticsearch-last-apache-version`, `/cockroachdb-busl-change-date` and `/akka-license-change` are rendered by `site/intent.mjs` from `site/intent-data.json`
+`/elasticsearch-last-apache-version`, `/cockroachdb-busl-change-date`, `/akka-license-change`, `/mongodb-license-change`,
+`/minio-license-change`, `/consul-license-change`, `/grafana-license-change` and `/n8n-sustainable-use-license` are rendered by `site/intent.mjs` from `site/intent-data.json`
 (build stays offline). Refresh the data with the product's own code against the real LICENSE at each tag:
 
     node scripts/gen-intent.mjs   # ~2 GitHub API calls per tag (60/h keyless); responses cached in scripts/.cache/

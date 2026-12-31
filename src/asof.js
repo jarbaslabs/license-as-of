@@ -27,7 +27,16 @@ export function parseDate(d) {
   if (d instanceof Date) return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
   if (!m) throw new Error(`bad date: ${d}`);
-  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  const r = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  // Date.UTC rolls over (2026-02-31 -> 2026-03-03); a calendar date that does not exist is an error, never a guess.
+  if (r.getUTCFullYear() !== +m[1] || r.getUTCMonth() !== +m[2] - 1 || r.getUTCDate() !== +m[3]) throw new Error(`bad date: ${m[0]}`);
+  return r;
+}
+
+/** True only for a YYYY-MM-DD string that is a real calendar date. */
+export function isRealDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  try { parseDate(s); return true; } catch { return false; }
 }
 
 export function iso(d) {
@@ -119,6 +128,21 @@ export function parseLicense(text) {
 
   const plain = detectPlain(head);
   if (!plain) return { family: 'unknown', spdx: null, evidence: [] };
+  // Commons Clause (n8n up to 0.168.x, SUL since 0.169.0; checked 31/12): a condition on top of Apache/MIT that forbids selling the
+  // software. Answering plain "Apache-2.0" would be wrong; not on the SPDX list, hence LicenseRef.
+  const cc = /[\u201c"]?commons clause[\u201d"]? license condition/i.exec(head);
+  if (cc) {
+    return { family: 'permanent', spdx: `${plain.id} AND LicenseRef-Commons-Clause`,
+      restriction: 'Commons Clause: the license does not grant the right to Sell the software (not an open-source license)',
+      evidence: [lineAt(head, cc.index), lineAt(head, plain.i)].filter(Boolean).map((l) => l.slice(0, 300)) };
+  }
+  // n8n 1.0+: SUL for the repository, files with ".ee." in their name under the n8n Enterprise License.
+  if (plain.id === 'SUL-1.0' && /\.ee\./.test(head) && /n8n enterprise license/i.test(head)) {
+    const x = /^.*\.ee\..*$/m.exec(head);
+    return { family: 'permanent', spdx: 'SUL-1.0', scope: 'repository default (files with ".ee." in their name are under the n8n Enterprise License)',
+      exceptions: [{ path: '*.ee.*', licenses: ['LicenseRef-n8n-Enterprise-License'] }],
+      evidence: [...new Set([lineAt(head, sulTitle(head)), x && x[0].trim()].filter(Boolean).map((l) => l.slice(0, 300)))] };
+  }
   // Proof: the line that NAMES the license (e.g. "Mozilla Public License, version 2.0"), then the first line if different.
   const first = head.split('\n').find((l) => l.trim()).trim();
   const named = lineAt(head, plain.i);
@@ -171,6 +195,9 @@ function detectNotice(h) {
   return out;
 }
 
+// The SUL title line, not the first mention (n8n 1.70.0: the first mention says .ee. files are NOT under SUL).
+const sulTitle = (h) => { const m = /^#+[ \t]*sustainable use license/im.exec(h); return m ? m.index : /sustainable use license/i.exec(h).index; };
+
 function lineAt(text, i) {
   const a = text.lastIndexOf('\n', i - 1) + 1, b = text.indexOf('\n', i);
   return text.slice(a, b < 0 ? undefined : b).trim() || null;
@@ -190,6 +217,7 @@ function detectPlain(h) {
     [/redistribution and use in source and binary forms/i, () => (/neither the name/i.test(h) ? 'BSD-3-Clause' : 'BSD-2-Clause')],
     [/this is free and unencumbered software/i, () => 'Unlicense'],
     [/^\s*isc license/im, () => 'ISC'],
+    [/sustainable use license/i, () => 'SUL-1.0'],
     // Proprietary, no conversion (CockroachDB v24.3+ root LICENSE, checked 31/12).
     [/^\s*cockroachdb software license\s*$/im, () => 'LicenseRef-CockroachDB-Software-License'],
   ];
@@ -217,7 +245,7 @@ export function licenseAsOf({ text, published, date, source = null }) {
     evidence: { source, quotes: p.evidence },
   };
   if (p.family === 'permanent' || p.family === 'unknown') {
-    const multi = p.licenses ? { licenses: p.licenses, choice: p.choice, notice: p.notice, ...(p.scope ? { scope: p.scope } : {}), ...(p.exceptions ? { exceptions: p.exceptions } : {}) } : {};
+    const multi = { ...(p.licenses ? { licenses: p.licenses, choice: p.choice, notice: p.notice } : {}), ...(p.scope ? { scope: p.scope } : {}), ...(p.exceptions ? { exceptions: p.exceptions } : {}), ...(p.restriction ? { restriction: p.restriction } : {}) };
     return { ...base, license_on_date: p.spdx, spdx: p.spdx, change_date: null, change_license: null, rule: null,
       converted: false, converts: p.family === 'unknown' ? null : false, ...multi,
       note: p.family === 'unknown' ? 'license text not recognised; read it by hand'

@@ -6,7 +6,7 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 /** Only GitHub https links become hrefs; anything else is shown as text. */
 const GH = /^https:\/\/(raw\.githubusercontent\.com|github\.com|api\.github\.com)\/[A-Za-z0-9_.~%\/+@-]*$/;
 const link = (url, text) => (typeof url === 'string' && GH.test(url) ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
-const TAGLIKE = /^[A-Za-z0-9_.+\/-]{1,120}$/;
+const TAGLIKE = /^[A-Za-z0-9_.+\/@-]{1,120}$/;
 /** Same-site link to /check with these fields (URLSearchParams encodes; esc() for the attribute). */
 export function checkUrl(a) {
   const p = new URLSearchParams();
@@ -40,7 +40,9 @@ export function resultHtml(r, a) {
   items.push(`<li>License in the file at the tag: ${esc(lic(r.source_license))}${r.published ? ` (released ${esc(r.published)})` : ''}.</li>`);
   if (r.change_date) items.push(`<li>Change Date: <strong>${esc(r.change_date)}</strong> (${r.converted ? 'passed' : 'not yet'}), then ${esc(lic(r.change_license))}. Rule: ${esc(r.rule)}${r.change_date_text ? `; the file says "${esc(r.change_date_text)}"` : ''}${r.change_date_text && /[.!?]\s*$/.test(r.change_date_text) ? '' : '.'}</li>`);
   else if (r.converts === false) items.push('<li>No Change Date: this license does not convert.</li>');
+  if (r.warning) items.unshift(`<li><strong>Warning</strong>: ${esc(sentence(r.warning))}</li>`);
   if (r.scope) items.push(`<li>Scope: ${esc(r.scope)}.</li>`);
+  if (r.restriction) items.push(`<li>Restriction: ${esc(r.restriction)}.</li>`);
   if (r.note && !(r.converts === false && /conver/i.test(r.note))) items.push(`<li>Note: ${esc(sentence(r.note))}</li>`); // MPL & co: "does not convert" already said
   const ev = r.evidence || {};
   const proof = [link(ev.license_file, `License file at ${r.tag}`), ev.notice_file ? link(ev.notice_file, 'root notice') : ''].filter(Boolean).join(' and ');

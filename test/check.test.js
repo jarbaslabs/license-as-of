@@ -18,13 +18,13 @@ function fakeGh() {
   const f = async (url) => {
     const u = String(url); calls.push(u);
     if (u.startsWith('https://api.github.com/repos/hashicorp/vault/releases?per_page=100&page=1')) return Response.json([rel('v1.15.0', '2023-09-26'), rel('v1.14.2', '2023-08-30')]);
-    if (u === 'https://raw.githubusercontent.com/hashicorp/vault/v1.14.2/LICENSE') return new Response(MPL);
-    if (u === 'https://github.com/hashicorp/vault/commits/v1.14.2.atom') return new Response('<feed><entry><updated>2023-08-24T08:00:00Z</updated></entry></feed>');
-    if (u === 'https://raw.githubusercontent.com/evil/repo/v1.0.0/LICENSE') return new Response(EVIL);
-    if (u === 'https://github.com/evil/repo/commits/v1.0.0.atom') return new Response('<feed><entry><updated>2024-01-02T00:00:00Z</updated></entry></feed>');
-    if (u === 'https://raw.githubusercontent.com/hashicorp/terraform/v1.6.0/LICENSE') return new Response(F.terraform160);
-    if (u === 'https://github.com/hashicorp/terraform/commits/v1.6.0.atom') return new Response('<feed><entry><updated>2023-10-04T12:00:00Z</updated></entry></feed>');
-    if (u === 'https://github.com/hashicorp/terraform/commits/v9.9.9.atom') return new Response('Not Found', { status: 404 });
+    if (u === 'https://raw.githubusercontent.com/hashicorp/vault/refs/tags/v1.14.2/LICENSE') return new Response(MPL);
+    if (u === 'https://github.com/hashicorp/vault/commits/refs/tags/v1.14.2.atom') return new Response('<feed><entry><updated>2023-08-24T08:00:00Z</updated></entry></feed>');
+    if (u === 'https://raw.githubusercontent.com/evil/repo/refs/tags/v1.0.0/LICENSE') return new Response(EVIL);
+    if (u === 'https://github.com/evil/repo/commits/refs/tags/v1.0.0.atom') return new Response('<feed><entry><updated>2024-01-02T00:00:00Z</updated></entry></feed>');
+    if (u === 'https://raw.githubusercontent.com/hashicorp/terraform/refs/tags/v1.6.0/LICENSE') return new Response(F.terraform160);
+    if (u === 'https://github.com/hashicorp/terraform/commits/refs/tags/v1.6.0.atom') return new Response('<feed><entry><updated>2023-10-04T12:00:00Z</updated></entry></feed>');
+    if (u === 'https://github.com/hashicorp/terraform/commits/refs/tags/v9.9.9.atom') return new Response('Not Found', { status: 404 });
     if (u === 'https://github.com/hashicorp/terraform/tags.atom') return new Response('<feed><entry><title>v1.17.3</title><updated>2026-12-07T14:06:57Z</updated></entry><entry><title>&lt;b&gt;evil&lt;/b&gt;</title><updated>2026-12-01T00:00:00Z</updated></entry></feed>');
     return new Response('nope', { status: 404 });
   };
@@ -46,7 +46,7 @@ test('GET /check without JS: 200 HTML, result above the form, form filled, noind
   assert.match(h, /<title>hashicorp\/terraform@v1\.6\.0 on 2026-12-30: BUSL-1\.1 \| License As-Of<\/title>/);
   assert.match(main, /<h2 id="rh">hashicorp\/terraform@v1\.6\.0 on 2026-12-30: BUSL-1\.1<\/h2>/);
   assert.match(main, /Change Date: <strong>2027-10-04<\/strong> \(not yet\), then MPL-2\.0/);
-  assert.match(main, /<a href="https:\/\/raw\.githubusercontent\.com\/hashicorp\/terraform\/v1\.6\.0\/LICENSE">License file at v1\.6\.0<\/a>/);
+  assert.match(main, /<a href="https:\/\/raw\.githubusercontent\.com\/hashicorp\/terraform\/refs\/tags\/v1\.6\.0\/LICENSE">License file at v1\.6\.0<\/a>/);
   assert.match(main, /<blockquote>/);
   assert.ok(main.indexOf('id="result"') < main.indexOf('<form id="f"'), 'result comes before the form');
   assert.ok(!main.includes('class="lead"'), 'lead dropped on result pages so the answer sits above the fold');

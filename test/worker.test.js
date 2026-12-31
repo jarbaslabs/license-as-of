@@ -13,9 +13,9 @@ const realNS = () => { const objs = new Map(); return { idFromName: (k) => k, ge
 // Fake GitHub: Terraform v1.6.0 LICENSE + release date.
 const gh = async (url) => {
   const u = String(url);
-  if (u === 'https://raw.githubusercontent.com/hashicorp/terraform/v1.6.0/LICENSE') return new Response(F.terraform160);
+  if (u === 'https://raw.githubusercontent.com/hashicorp/terraform/refs/tags/v1.6.0/LICENSE') return new Response(F.terraform160);
   if (u.endsWith('/releases/tags/v1.6.0')) return Response.json({ published_at: '2023-10-04T15:00:00Z', html_url: 'https://github.com/hashicorp/terraform/releases/tag/v1.6.0' });
-  if (u.endsWith('/commits/v1.6.0')) return Response.json({ commit: { committer: { date: '2023-10-04T10:00:00Z' } }, html_url: 'https://github.com/x' });
+  if (u.endsWith('/commits/refs/tags/v1.6.0')) return Response.json({ commit: { committer: { date: '2023-10-04T10:00:00Z' } }, html_url: 'https://github.com/x' });
   return new Response('nope', { status: 404 });
 };
 const deps = { f: gh, cache: null };

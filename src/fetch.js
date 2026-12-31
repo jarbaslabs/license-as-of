@@ -4,13 +4,22 @@
 // the github.com Atom feed, which needs no key and keeps working when the API quota is spent.
 import { licenseAsOf } from './asof.js';
 
-export const LICENSE_PATHS = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENSE.TXT', 'license', 'license.md', 'licenses/bsl.md', 'LICENSE-BSL', 'COPYING'];
+export const LICENSE_PATHS = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENSE.TXT', 'license', 'license.md', 'licenses/bsl.md', 'LICENSE-BSL', 'COPYING', 'LICENSE-Community.txt', 'GNU-AGPL-3.0.txt'];
+// LICENSE-Community.txt last: only MongoDB uses it (no root LICENSE there, checked 31/12), so no repo that already
+// worked changes answer; at r4.0.3 it is a short AGPL v3 notice (GNU-AGPL-3.0.txt next to it), from r4.0.4 the SSPL v1 text.
+// GNU-AGPL-3.0.txt after it: MongoDB tags before LICENSE-Community.txt existed (r3.6.8 tag, 2018-09-10) carry only that file.
 // Browsers set their own User-Agent; Node/Workers need one (some APIs refuse requests without it).
 const UA = typeof window === 'undefined' ? { 'User-Agent': 'license-as-of (Jarbas Labs)' } : {};
 
-export function rawUrl(repo, tag, path) {
-  return `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(tag)}/${path}`;
+// Ref for a tag: refs/tags/<tag>, not the bare name. A branch named like a tag wins the bare name on
+// raw.githubusercontent.com and commits/<x>.atom (mongodb/mongo has branches r3.6.8, r4.2.0...: bare r3.6.8 = the
+// branch, SSPL 2019-10-24; refs/tags/r3.6.8 = the tag, AGPL 2018-09-10, checked 31/12). plain = bare name, only for
+// refs that are not tags (a branch or commit sha a client sends as tag).
+export const refOf = (tag, plain = false) => (plain ? '' : 'refs/tags/') + encodeURIComponent(tag);
+export function rawUrl(repo, tag, path, plain = false) {
+  return `https://raw.githubusercontent.com/${repo}/${refOf(tag, plain)}/${path}`;
 }
+const commitAtom = (repo, tag, plain = false) => `https://github.com/${repo}/commits/${refOf(tag, plain)}.atom`;
 
 // License texts are small (AGPL ~34 KB); a hostile repo can point at a huge file. Read at most MAX_TEXT bytes.
 export const MAX_TEXT = 256 * 1024;
@@ -55,11 +64,15 @@ export function parseTagAtom(xml) {
 const example = (repo, tag) => `https://license-as-of.jarbaslabs.dev/api/asof?repo=${repo}&tag=${encodeURIComponent(tag)}`;
 
 /** Called only after the first license path misses (so the happy path spends nothing): does the tag exist?
- * One keyless github.com call (commits/<tag>.atom); a second (tags.atom) only when the tag is missing. */
+ * Keyless github.com calls: commits/refs/tags/<tag>.atom ('tag'); if 404, commits/<tag>.atom ('other': a branch or
+ * sha, read by its bare name); tags.atom only when neither exists (throws 404). 'unknown' when github.com failed. */
 export async function checkTag(repo, tag, f = fetch) {
-  if (typeof window !== 'undefined') return;
-  const r = await f(`https://github.com/${repo}/commits/${encodeURIComponent(tag)}.atom`, { headers: UA }).catch(() => null);
-  if (!r || r.status !== 404) return; // exists, or unknown: keep looking for the license file
+  if (typeof window !== 'undefined') return 'browser'; // no CORS on github.com feeds: existence cannot be checked here
+  const r = await f(commitAtom(repo, tag), { headers: UA }).catch(() => null);
+  if (r && r.ok) return 'tag';
+  if (!r || r.status !== 404) return 'unknown'; // unknown: keep looking for the license file
+  const p = await f(commitAtom(repo, tag, true), { headers: UA }).catch(() => null);
+  if (!p || p.status !== 404) return 'other';
   const feed = await fetchTagFeed(repo, f).catch(() => null);
   if (feed && feed.missing) throw new LookupError(`repo ${repo} not found on GitHub`, 404, { hint: 'repo must be an existing public GitHub owner/name, e.g. hashicorp/terraform' });
   // Tag names from the feed are untrusted (they reach MCP text): keep only plain git tag names.
@@ -109,11 +122,11 @@ export function bslPointer(text) {
   return null;
 }
 
-async function followPointer(repo, tag, found, f) {
+async function followPointer(repo, tag, found, f, plain = false) {
   const quote = bslPointer(found.text);
   if (!quote) return found;
   for (const path of POINTER_PATHS) {
-    const url = rawUrl(repo, tag, path);
+    const url = rawUrl(repo, tag, path, plain);
     const r = await f(url);
     if (!r.ok) continue;
     const text = await readCapped(r);
@@ -122,43 +135,54 @@ async function followPointer(repo, tag, found, f) {
   return found;
 }
 
-/** First license file found at the tag. extraPaths go first (e.g. EMQX apps/emqx_bridge_kafka/BSL.txt). */
+/** First license file found at the tag (read at refs/tags/<tag>). extraPaths go first (e.g. EMQX
+ * apps/emqx_bridge_kafka/BSL.txt). Not a tag but a branch or sha: read again by the bare name (result has plain: true). */
 export async function fetchLicenseAtTag(repo, tag, extraPaths = [], f = fetch) {
-  let checked = false, transient = 0;
-  for (const path of [...extraPaths, ...LICENSE_PATHS]) {
-    const url = rawUrl(repo, tag, path);
-    const r = await f(url);
-    if (r.status === 429 || r.status >= 500) transient = r.status;
-    if (r.ok) {
-      const text = await readCapped(r);
-      const target = symlinkTarget(path, text);
-      if (!target) return followPointer(repo, tag, { url, path, text }, f);
-      // A git symlink comes out of raw.githubusercontent.com as its target path (MaxScale LICENSE.TXT ->
-      // licenses/LICENSE2402.TXT, checked 31/12). Follow it once; a link to another link is not followed.
-      const turl = rawUrl(repo, tag, target);
-      const t = await f(turl);
-      if (t.ok) {
-        const ttext = await readCapped(t);
-        if (!symlinkTarget(target, ttext)) return { url: turl, path: target, text: ttext, symlink: path };
+  let kind = null, transient = 0;
+  for (const plain of [false, true]) {
+    if (plain && kind === 'tag') break; // the tag exists and has no license file at these paths
+    for (const path of [...extraPaths, ...LICENSE_PATHS]) {
+      const url = rawUrl(repo, tag, path, plain);
+      const r = await f(url);
+      if (r.status === 429 || r.status >= 500) transient = r.status;
+      if (r.ok) {
+        const mark = plain ? { plain: true } : {};
+        const text = await readCapped(r);
+        const target = symlinkTarget(path, text);
+        if (!target) return { ...(await followPointer(repo, tag, { url, path, text }, f, plain)), ...mark };
+        // A git symlink comes out of raw.githubusercontent.com as its target path (MaxScale LICENSE.TXT ->
+        // licenses/LICENSE2402.TXT, checked 31/12). Follow it once; a link to another link is not followed.
+        const turl = rawUrl(repo, tag, target, plain);
+        const t = await f(turl);
+        if (t.ok) {
+          const ttext = await readCapped(t);
+          if (!symlinkTarget(target, ttext)) return { url: turl, path: target, text: ttext, symlink: path, ...mark };
+        }
+        // Target missing (or a link again): it was not a symlink after all (a LICENSE whose whole text is 'MIT').
+        return { url, path, text, ...mark };
       }
-      // Target missing (or a link again): it was not a symlink after all (a LICENSE whose whole text is 'MIT').
-      return { url, path, text };
+      if (kind === null) kind = await checkTag(repo, tag, f);
+      if (kind === 'other' && !plain) break; // not a tag: go straight to the bare-name pass
     }
-    if (!checked) { checked = true; await checkTag(repo, tag, f); }
   }
   // A 429/5xx on any path means "not found" is not proven: 502, so it is not kept in the 10-min negative cache.
   if (transient) throw new LookupError(`could not read the license files of ${repo}@${tag} (HTTP ${transient}); try again later`, 502);
-  throw new LookupError(`no license file found at ${repo}@${tag}`, 404, { hint: 'the tag exists; if the license lives in a subfolder, send path=<file path>' });
+  // github.com failed while checking the tag ('unknown'): its existence is not proven either, so 502 (not cached), not 404.
+  if (kind === 'browser') throw new LookupError(`no license file found at ${repo}@${tag}`, 404, { hint: 'the tag may not exist, or the license lives in a subfolder (send path=<file path>)' });
+  if (kind !== 'tag' && kind !== 'other') throw new LookupError(`could not confirm ${repo}@${tag} on GitHub (github.com unavailable); try again later`, 502);
+  const what = kind === 'tag' ? 'the tag exists' : 'the ref exists (a branch or commit, read by its name)';
+  throw new LookupError(`no license file found at ${repo}@${tag}`, 404, { hint: `${what}; if the license lives in a subfolder, send path=<file path>` });
 }
 
 const PRE = /[-.+_](rc|alpha|beta|pre|preview|dev|snapshot|nightly)[-.]?\d*/i;
-const TAG_OK = /^[A-Za-z0-9_.+\/-]{1,120}$/;
+const TAG_OK = /^[A-Za-z0-9_.+\/@-]{1,120}$/;
 // A release counts from published_at (when it became downloadable), not created_at: GitHub sets created_at from the
 // tagged commit, and Vault's ent-changelog-* releases even carry a created_at weeks after published_at (checked 31/12).
 const relDate = (r) => (typeof r.published_at === 'string' ? r.published_at : typeof r.created_at === 'string' ? r.created_at : '').slice(0, 10) || null;
 // Version-like tags (v1.2.3, 7.2.4, release-1.2): when a page has any, non-version releases (ent-changelog-1.15.8) are skipped.
-const VER = /^(v|release-|rel-)?\d+(\.\d+)+$/i;
-const verKey = (t) => (/\d+(\.\d+)*/.exec(t) || ['0'])[0].split('.').map(Number);
+const VER = /^([A-Za-z0-9_.\/-]*@)?(v|release-|rel-)?\d+(\.\d+)+$/i; // n8n@3.7.6 counts as a version (31/12)
+// n8n@1.0.0 (monorepo-style tags): the version is after the last '@', or 'n8n' would read as version 8.
+const verKey = (t) => (/\d+(\.\d+)*/.exec(t.slice(t.lastIndexOf('@') + 1)) || ['0'])[0].split('.').map(Number);
 const verCmp = (a, b) => { const x = verKey(a), y = verKey(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
 /** Tags for latest_tags: version-like ones first, highest version first (the feed is by date, so v1.16.7 could come
  * before v1.17.0); other tags after them, in feed order. Prereleases sort just below their release. */
@@ -270,9 +294,9 @@ function resolved(rel, how, calls, seen) {
 
 /** Committer date of the tagged commit from github.com's public Atom feed (commits/<tag>.atom): keyless and outside
  * the 60/hour api.github.com quota. Returns null if the feed is missing or unreadable. */
-export async function fetchCommitDateAtom(repo, tag, f = fetch) {
+export async function fetchCommitDateAtom(repo, tag, f = fetch, plain = false) {
   if (typeof window !== 'undefined') return null; // github.com sends no CORS headers: browsers use the API path
-  const r = await f(`https://github.com/${repo}/commits/${encodeURIComponent(tag)}.atom`, { headers: UA });
+  const r = await f(commitAtom(repo, tag, plain), { headers: UA });
   if (!r.ok) return null;
   return parseCommitAtom(await readCapped(r, 64 * 1024));
 }
@@ -290,21 +314,22 @@ export function parseCommitAtom(xml) {
 /** Publish date of a tag: the EARLIEST of the GitHub release published_at and the tagged commit's committer date
  * (BUSL counts from first public distribution; e.g. Vault v1.15.0 release says 2023-09-26, commit 2023-09-22).
  * Commit date comes from the keyless Atom feed first; api.github.com/commits only if the feed fails. */
-export async function fetchTagDate(repo, tag, f = fetch, release = null) {
+export async function fetchTagDate(repo, tag, f = fetch, release = null, plain = false) {
   const api = `https://api.github.com/repos/${repo}`;
   const found = [];
   const [rel, atom] = await Promise.all([
     release ? Response.json(release) : f(`${api}/releases/tags/${encodeURIComponent(tag)}`, { headers: UA }),
-    fetchCommitDateAtom(repo, tag, f).catch(() => null),
+    fetchCommitDateAtom(repo, tag, f, plain).catch(() => null),
   ]);
   if (rel.ok) {
     const j = await rel.json();
     if (j && typeof j.published_at === 'string') found.push({ date: j.published_at.slice(0, 10), source: j.html_url, kind: 'release' });
   }
-  if (atom) found.push({ date: atom.date, source: atom.source || `https://github.com/${repo}/commits/${encodeURIComponent(tag)}`, kind: 'commit' });
+  if (atom) found.push({ date: atom.date, source: atom.source || `https://github.com/${repo}/commits/${refOf(tag, plain)}`, kind: 'commit' });
   let status = rel.status;
   if (!atom) {
-    const c = await f(`${api}/commits/${encodeURIComponent(tag)}`, { headers: UA });
+    // API fallback (feed failed): refs/tags/<tag> too, so a same-named branch cannot win here either.
+    const c = await f(`${api}/commits/${refOf(tag, plain)}`, { headers: UA });
     status = c.status;
     if (c.ok) {
       const j = await c.json();
@@ -325,17 +350,22 @@ export async function lookup({ repo, tag, date, published = null, paths = [] }, 
 /** Network part only (does not depend on the date asked about, so it can be cached per repo/tag/path). */
 export async function fetchFacts({ repo, tag, published = null, paths = [], release = null }, f = fetch) {
   const lic = await fetchLicenseAtTag(repo, tag, paths, f);
-  const pub = published ? { date: published, source: 'given', kind: 'given' } : await fetchTagDate(repo, tag, f, release);
-  return { repo, tag, lic: { url: lic.url, text: lic.text, ...(lic.pointer ? { pointer: lic.pointer } : {}) }, pub };
+  const pub = published ? { date: published, source: 'given', kind: 'given' } : await fetchTagDate(repo, tag, f, release, !!lic.plain);
+  return { repo, tag, lic: { url: lic.url, text: lic.text, ...(lic.plain ? { plain: true } : {}), ...(lic.pointer ? { pointer: lic.pointer } : {}) }, pub };
 }
 
+export const REF_WARNING = 'not a tag: read as a branch or commit by its name. GitHub serves commits pushed to any fork under the parent repository\'s URLs, so a branch or commit id is not proof the repository owner published this license; use a release tag';
 /** Offline part: the answer for one date from fetched facts. */
 export function answer({ repo, tag, lic, pub }, date) {
   const ans = licenseAsOf({ text: lic.text, published: pub.date, date, source: lic.url });
   const ev = { ...ans.evidence, license_file: lic.url, published_source: pub.source, published_kind: pub.kind };
-  if (!lic.pointer) return { repo, tag, ...ans, evidence: ev };
+  // Not a tag (read by its bare name: a branch or a commit sha). GitHub serves commits pushed to ANY fork under the
+  // parent repo's URLs (raw.githubusercontent.com/<parent>/<sha>/LICENSE, commits/<sha>.atom), so a sha proves
+  // nothing about what the owner published: a stranger's fork commit would read as "<parent>@<sha>: MIT". Say so.
+  const ref = lic.plain ? { ref_kind: 'not a tag', warning: REF_WARNING } : { ref_kind: 'tag' };
+  if (!lic.pointer) return { repo, tag, ...ans, ...ref, evidence: ev };
   // The answer covers the repository default the root notice names; files marked otherwise (e.g. CCL) differ.
-  return { repo, tag, ...ans, scope: 'only source files without another license header: the root LICENSE notice names this as the per-file default and also names other licenses (e.g. CCL, MIT, BSD); official binaries may include code under those',
+  return { repo, tag, ...ans, ...ref, scope: 'only source files without another license header: the root LICENSE notice names this as the per-file default and also names other licenses (e.g. CCL, MIT, BSD); official binaries may include code under those',
     evidence: { ...ev, notice_file: lic.pointer.url, quotes: [lic.pointer.quote, ...ev.quotes] } };
 }
 

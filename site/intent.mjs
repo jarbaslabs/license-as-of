@@ -6,7 +6,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export const hu = (s) => { if (!/^https:\/\/(github\.com|raw\.githubusercontent\.com)\/[^\s"'<>]+$/.test(String(s))) throw new Error(`intent-data.json: unexpected link ${String(s).slice(0, 80)}`); return esc(s); };
 const lw = (r) => String(r.licensedWork || '').split('. The Licensed Work')[0];
 const q = (s) => String(s || '').replace(/\.$/, '');
-const ver = (t) => t.replace(/^v/, '');
+const ver = (t) => t.replace(/^[vr](?=\d)/, ''); // v1.6.0, and MongoDB's r4.0.3
 const cmp = (a, b) => { const x = ver(a).split('.').map(Number), y = ver(b).split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 const row = (data, key, tag) => {
   const r = data.projects[key].rows.find((x) => x.tag === tag);
@@ -193,6 +193,140 @@ export const PAGES = [
         ['Does this page show what an Akka license costs?', `No. It reads the license files only. The LICENSE at v${ver(l.tag)} says alternative licensing arrangements are at ${l.altLicensing.replace(/^https:\/\//, '')}; older tags such as v2.7.0 name ${f.altLicensing.replace(/^https:\/\//, '')}. This page is information, not legal advice.`],
         ['Is Akka.NET under the same license?', `No. Akka.NET is a separate project (akkadotnet/akka.net); its LICENSE on the dev branch, read 2026-12-31, says Apache License, Version 2.0. This page only reads akka/akka-core. Check an Akka.NET tag with the tool above.`],
       ]; } },
+  { slug: 'mongodb-license-change', key: 'mongodb', name: 'MongoDB', tag: 'r4.0.3', mode: 'plain',
+    h1: 'MongoDB license change: last AGPL version 4.0.3 (3.6.8 on 3.6), and SSPL by version',
+    title: 'MongoDB license change: last AGPL version 4.0.3, and SSPL by version',
+    check(d) { for (const [t, lic] of [['r3.6.8', 'AGPL-3.0-only'], ['r3.6.9', 'SSPL-1.0'], ['r4.0.3', 'AGPL-3.0-only'], ['r4.0.4', 'SSPL-1.0'], ['r4.1.4', 'AGPL-3.0-only'], ['r4.1.5', 'SSPL-1.0'], ['r4.2.0', 'SSPL-1.0']])
+        if (row(d, 'mongodb', t).license !== lic) throw new Error(`MongoDB ${t} no longer matches the page`);
+      const m = mongo(d);
+      if (m.agpl.some((r) => r.published >= m.firstSspl.published)) throw new Error('MongoDB: an AGPL tag is dated after the first SSPL tag; the page says otherwise');
+      if (!m.newest || m.newest.license !== 'SSPL-1.0') throw new Error('MongoDB newest tag is not SSPL'); },
+    desc: (d) => { const m = mongo(d); return `MongoDB Community Server changed from AGPLv3 to the Server Side Public License (SSPL v1). The last AGPL tags are 4.0.3 (${row(d, 'mongodb', 'r4.0.3').published}) and 3.6.8 (${row(d, 'mongodb', 'r3.6.8').published}); the first SSPL tags are 4.0.4 and 3.6.9 (${m.firstSspl.published}). Table by tag with the license file at each tag as proof.`; },
+    lead(d) { const a = row(d, 'mongodb', 'r4.0.3'), b = row(d, 'mongodb', 'r4.0.4'), c = row(d, 'mongodb', 'r3.6.8'), e = row(d, 'mongodb', 'r3.6.9');
+      return `<p class="lead">The license file at MongoDB <a href="${hu(a.proof)}">4.0.3</a> (${esc(a.published)}) is an AGPLv3 notice; at <a href="${hu(b.proof)}">4.0.4</a> (${esc(b.published)}) it is the Server Side Public License v1. On the 3.6 line, <a href="${hu(c.proof)}">3.6.8</a> (${esc(c.published)}) is AGPLv3 and <a href="${hu(e.proof)}">3.6.9</a> (${esc(e.published)}) is SSPL. Every later tag in the table is SSPL (checked ${esc(d.fetchedAt)}).</p>`; },
+    appName: 'License As-Of: MongoDB license change', button: 'Check the MongoDB license on a date',
+    tableTitle: 'MongoDB license by version',
+    how: () => `<p>The mongodb/mongo tags in the table have no root LICENSE file. At 4.0.3 and 4.1.4 the Community Server license is in LICENSE-Community.txt: a short notice that the program is under the GNU Affero General Public License, version 3 (with the full text in GNU-AGPL-3.0.txt next to it), and at 4.0.4, 4.1.5, 3.6.9 and later tags it is the full Server Side Public License text. The 3.6.8 tag has no LICENSE-Community.txt, so the tool reads its GNU-AGPL-3.0.txt. This page and the tool read those files at each git tag. The SSPL text has no Change Date, so it does not convert over time.</p>
+<p>Careful with 3.6.8 and 4.2.0: the repository also has branches with those names, and a link to the bare name opens the branch, not the release (the r3.6.8 branch has commits from 2019 and an SSPL file). The table and the tool read <code>refs/tags/&lt;tag&gt;</code> whenever the tag exists, so typing <code>r3.6.8</code> in the form gives the release, not the branch. Released = date of the tagged commit, from the GitHub commit feed.</p>`,
+    extra: () => `<h2>Use it from code or an AI agent</h2>
+<p>The same check is a free JSON API with no key: <a href="/api/asof?repo=mongodb/mongo&amp;tag=r4.0.3&amp;date=2026-12-31">/api/asof?repo=mongodb/mongo&amp;tag=r4.0.3&amp;date=2026-12-31</a> (<a href="/openapi.json">OpenAPI</a>). AI agents can add the remote MCP server at <code>${O}/mcp</code> (tool <code>license_as_of</code>). Details for agents: <a href="/llms.txt">llms.txt</a>. Limit: 20 lookups per minute per IP.</p>`,
+    faq(d) { const m = mongo(d), r = (t) => row(d, 'mongodb', t), sspl = m.rs.filter((x) => x.license === 'SSPL-1.0');
+      return [
+        ['What is the last AGPL version of MongoDB?', `By line, in the tags read here: 4.0.3 (${r('r4.0.3').published}) on 4.0, 3.6.8 (${r('r3.6.8').published}) on 3.6, and 4.1.4 (${r('r4.1.4').published}) on the 4.1 development line. The next tag on each line, 4.0.4, 3.6.9 and 4.1.5, has the SSPL text. The older 3.4 line is not in the table and did not switch: its tags up to the last one, 3.4.24 (tagged commit 2020-01-08), carry GNU-AGPL-3.0.txt and no SSPL file (read 2026-12-31). Check any tag with the tool above.`],
+        ['When did MongoDB switch to SSPL?', `The first SSPL tags in the table are 3.6.9 and 4.0.4, both dated ${r('r4.0.4').published}, and 4.1.5 (${r('r4.1.5').published}). The last AGPL tag by date in the table is 4.1.4 (${r('r4.1.4').published}); the 3.4 line, outside the table, kept the AGPL until its last tag, 3.4.24 (2020-01-08). The SSPL text at those tags is headed "Server Side Public License, VERSION 1, OCTOBER 16, 2018". Dates here are tagged commit dates.`],
+        ['Is MongoDB 4.2 open source under AGPL?', `No. The license file at 4.2.0 (${r('r4.2.0').published}) is the SSPL v1, and so is every later tag in the table, newest ${ver(m.newest.tag)} (${m.newest.published}).`],
+        ['Does a MongoDB SSPL version ever change to another license?', 'Not by itself. Unlike the Business Source License, the SSPL text has no Change Date or conversion clause, so the license file at an SSPL tag does not turn into another license over time. The tool reports converts: false for these tags.'],
+        ['Why does a link to r3.6.8 on GitHub show the SSPL?', `Because mongodb/mongo has a branch named r3.6.8 as well as the tag, and the bare name opens the branch, whose newest commits are from 2019. The tag r3.6.8 (commit ${r('r3.6.8').publishedSource.split('/').pop().slice(0, 8)}, ${r('r3.6.8').published}) has no LICENSE-Community.txt and carries GNU-AGPL-3.0.txt, the AGPLv3 text. r4.2.0 is also a branch name, but there the tag and the branch both have the SSPL. This page is information, not legal advice.`],
+      ]; } },
+  { slug: 'minio-license-change', key: 'minio', name: 'MinIO', tag: 'RELEASE.2021-04-22T15-44-28Z',
+    h1: 'MinIO license change: Apache 2.0 to AGPLv3, last Apache release 2021-04-22',
+    title: 'MinIO license change: Apache 2.0 to AGPLv3, last Apache release 2021-04-22',
+    check(d) { for (const [t, lic] of [[MINIO_LAST_APACHE, 'Apache-2.0'], [MINIO_FIRST_AGPL, 'AGPL-3.0-only'], [MINIO_NEWEST, 'AGPL-3.0-only']])
+        if (row(d, 'minio', t).license !== lic) throw new Error(`MinIO ${t} no longer matches the page`);
+      const m = minio(d);
+      if (m.rs.some((r) => r.license === 'Apache-2.0' && r.published > row(d, 'minio', MINIO_LAST_APACHE).published)) throw new Error('MinIO: an Apache tag is newer than the last Apache tag on the page');
+      if (m.rs.some((r) => r.license !== 'Apache-2.0' && r.published < row(d, 'minio', MINIO_FIRST_AGPL).published)) throw new Error('MinIO: an AGPL tag is older than the first AGPL tag on the page'); },
+    desc: (d) => `MinIO server changed from Apache 2.0 to the GNU AGPLv3 in 2021. The last Apache 2.0 release is ${MINIO_LAST_APACHE} (${row(d, 'minio', MINIO_LAST_APACHE).published}); the next one, ${MINIO_FIRST_AGPL}, is AGPLv3. Table by release with the LICENSE file at each tag as proof.`,
+    lead(d) { const a = row(d, 'minio', MINIO_LAST_APACHE), b = row(d, 'minio', MINIO_FIRST_AGPL);
+      return `<p class="lead">The LICENSE file at MinIO <a href="${hu(a.proof)}">${esc(a.tag)}</a> (${esc(a.published)}) is Apache 2.0. At the very next release tag, <a href="${hu(b.proof)}">${esc(b.tag)}</a> (${esc(b.published)}), it is the GNU Affero General Public License v3. Every later tag in the table is AGPLv3 (checked ${esc(d.fetchedAt)}). The license did not change in 2025: on 2025-10-15 the community edition became source-only (build the Docker image yourself), and on 2025-12-03 the repository entered maintenance mode.</p>`; },
+    appName: 'License As-Of: MinIO license change', button: 'Check the MinIO license on a date',
+    tableTitle: 'MinIO license by release',
+    table: (d) => minioTable(d),
+    how: () => `<p>The tool reads the LICENSE file at each git tag of minio/minio. The license was swapped in commit <a href="${hu(MINIO_COMMIT)}">0694325</a> ("update license change for MinIO", authored 2021-04-18, committed 2021-04-23), the day after the last Apache release. In git, ${MINIO_LAST_APACHE} and ${MINIO_FIRST_AGPL} are adjacent release tags: there is no tag between them. The AGPL text has no Change Date, so an AGPL release does not turn into another license over time.</p>`,
+    extra: () => `<h2>What changed in 2025</h2>
+<p>The license did not change again. On 2025-10-15 the README said the community edition is now distributed as source code only, with no new pre-compiled binaries, and showed how to build the Docker image yourself (<a href="${hu(MINIO_SOURCE_ONLY)}">commit 9e49d5e</a>). That commit is also the newest release tag, ${MINIO_NEWEST}. On 2025-12-03 the README announced maintenance mode (<a href="${hu(MINIO_MAINT)}">commit 27742d4</a>). On 2026-12-31 the GitHub API reports the repository as archived.</p>
+<h2>Use it from code or an AI agent</h2>
+<p>The same check is a free JSON API with no key: <a href="/api/asof?repo=minio/minio&amp;tag=${MINIO_FIRST_AGPL}&amp;date=2026-12-31">/api/asof?repo=minio/minio&amp;tag=${MINIO_FIRST_AGPL}&amp;date=2026-12-31</a> (<a href="/openapi.json">OpenAPI</a>). AI agents can add the remote MCP server at <code>${O}/mcp</code> (tool <code>license_as_of</code>). Details for agents: <a href="/llms.txt">llms.txt</a>. Limit: 20 lookups per minute per IP.</p>`,
+    faq(d) { const a = row(d, 'minio', MINIO_LAST_APACHE), b = row(d, 'minio', MINIO_FIRST_AGPL), n = row(d, 'minio', MINIO_NEWEST);
+      return [
+        ['When did the MinIO license change?', `Between two releases in 2021: ${a.tag} (${a.published}) is Apache 2.0, and ${b.tag} (${b.published}) is AGPLv3. The commit that replaced the LICENSE is dated 2021-04-23 (committer date).`],
+        ['What is the last Apache 2.0 version of MinIO?', `${a.tag}. Its LICENSE is the Apache License, Version 2.0. The earlier release in the table, RELEASE.2021-04-18T19-26-29Z, is Apache 2.0 too; check any other tag with the tool above.`],
+        ['Is MinIO AGPL now?', `Yes. The LICENSE at the newest release tag, ${n.tag} (${n.published}), is the GNU Affero General Public License v3, like every release since ${b.tag}.`],
+        ['Is the MinIO Docker image AGPL?', 'This page reads the source repository only, not images on a registry. An image built from a minio/minio release tag contains that tag’s source, so check the tag the image was built from with the tool above. Since 2025-10-15 the README tells community users to build the image themselves from the Dockerfile.'],
+        ['Did the MinIO license change again in 2025?', `Not in the LICENSE file: it is AGPLv3 at ${n.tag}, the newest tag. What changed in 2025 was distribution (source only, no new binaries) and maintenance mode, both from the README; see the section above. This page is information, not legal advice.`],
+      ]; } },
+  { slug: 'grafana-license-change', key: 'grafana', name: 'Grafana', tag: 'v7.5.17',
+    h1: 'Grafana license change: last Apache 2.0 version 7.5.17, and AGPLv3 from 8.0',
+    title: 'Grafana license change: last Apache 2.0 version 7.5.17, AGPLv3 from 8.0',
+    check(d) { for (const [t, lic] of [['v7.5.5', 'Apache-2.0'], ['v7.5.17', 'Apache-2.0'], ['v8.0.0-beta1', 'AGPL-3.0-only'], ['v8.0.0', 'AGPL-3.0-only']])
+        if (row(d, 'grafana', t).license !== lic) throw new Error(`Grafana ${t} no longer matches the page`);
+      const g = grafana(d);
+      if (g.rs.some((r) => r.license === 'Apache-2.0' && gcmp(r.tag, 'v7.5.17') > 0)) throw new Error('Grafana: an Apache tag is newer than 7.5.17');
+      if (g.rs.some((r) => r.license !== 'Apache-2.0' && gcmp(r.tag, 'v8.0.0-beta1') < 0)) throw new Error('Grafana: an AGPL tag is older than 8.0.0-beta1'); },
+    desc: (d) => `Grafana changed from Apache 2.0 to AGPLv3 in 2021. The last Apache 2.0 version is 7.5.17 (${row(d, 'grafana', 'v7.5.17').published}); 8.0.0-beta1, 8.0.0 and later are AGPL-3.0-only, with some directories still Apache 2.0. Table by version with the LICENSE file at each tag as proof.`,
+    lead(d) { const a = row(d, 'grafana', 'v7.5.17'), b = row(d, 'grafana', 'v8.0.0-beta1'), c = row(d, 'grafana', 'v8.0.0'), e = row(d, 'grafana', 'v7.5.5');
+      return `<p class="lead">Grafana's LICENSE changed from Apache 2.0 to the GNU Affero General Public License v3 on main on 2021-04-20 (<a href="${hu(GRAFANA_COMMIT)}">commit 8db3eb9</a>). The first tag with the AGPL LICENSE is <a href="${hu(b.proof)}">v8.0.0-beta1</a> (${b.published}), and <a href="${hu(c.proof)}">v8.0.0</a> (${c.published}) is the first stable AGPL release. The 7.5 line kept Apache 2.0 patches after the switch, from <a href="${hu(e.proof)}">v7.5.5</a> (${e.published}) to <a href="${hu(a.proof)}">v7.5.17</a> (${a.published}). So the last Apache 2.0 Grafana is 7.5.17.</p>`; },
+    appName: 'License As-Of: Grafana license change', button: 'Check the Grafana license on a date',
+    tableTitle: 'Grafana license by version',
+    table: (d) => grafanaTable(d),
+    how: () => `<p>The tool reads the LICENSE file at each git tag of grafana/grafana and the release date from GitHub. The AGPL text has no Change Date, so an AGPL version does not turn into another license over time, and an Apache 2.0 version stays Apache 2.0. Release order and version order differ: 7.5.17 came out more than a year after 8.0.0, so check the exact tag you run.</p>`,
+    extra: (d) => { const l = grafana(d).latest;
+      return `<h2>Directories that stayed Apache 2.0</h2>
+<p>The root LICENSE file is the full AGPLv3 text. From v8.0.0-beta1 on, a separate <a href="${hu(GRAFANA_LICENSING(GRAFANA_FIRST_AGPL))}">LICENSING.md</a> says the default license is AGPL-3.0-only and lists folders under Apache-2.0, such as packages/grafana-data/, packages/grafana-runtime/, packages/grafana-ui/ and packaging/.${l ? ` The list changed over time: read <a href="${hu(GRAFANA_LICENSING(l.tag))}">LICENSING.md at ${esc(l.tag)}</a> or at your own tag.` : ''} The tool answers from the root LICENSE only, so for code in those folders read LICENSING.md too. The Apache 2.0 tags in the table (6.7.6 to 7.5.17) have no LICENSING.md.</p>
+<h2>Use it from code or an AI agent</h2>
+<p>The same check is a free JSON API with no key: <a href="/api/asof?repo=grafana/grafana&amp;tag=v8.0.0&amp;date=2026-12-31">/api/asof?repo=grafana/grafana&amp;tag=v8.0.0&amp;date=2026-12-31</a> (<a href="/openapi.json">OpenAPI</a>). AI agents can add the remote MCP server at <code>${O}/mcp</code> (tool <code>license_as_of</code>). Details for agents: <a href="/llms.txt">llms.txt</a>. Limit: 20 lookups per minute per IP.</p>`; },
+    faq(d) { const a = row(d, 'grafana', 'v7.5.17'), b = row(d, 'grafana', 'v8.0.0-beta1'), c = row(d, 'grafana', 'v8.0.0'), l = grafana(d).latest;
+      return [
+        ['When did the Grafana license change?', `The LICENSE on the main branch changed from Apache 2.0 to AGPLv3 in a commit dated 2021-04-20 ("Re-license Grafana to AGPLv3"). The first tag carrying it is v8.0.0-beta1 (${b.published}); Grafana 8.0.0 (${c.published}) is the first stable AGPL release.`],
+        ['What is the last Apache 2.0 version of Grafana?', `Grafana 7.5.17, released ${a.published}. Its LICENSE file at the tag is the Apache License, Version 2.0. Every 7.5.x tag in the table is Apache 2.0, including the patches released after the switch.`],
+        ['Is Grafana AGPL?', l ? `Yes, by default. The LICENSE at the latest release, ${l.tag} (${l.published}), is AGPLv3, and LICENSING.md names AGPL-3.0-only as the default license, with some directories under Apache-2.0.` : 'Yes, by default, since 8.0. See LICENSING.md for the directories under Apache-2.0.'],
+        ['Is Grafana 8 Apache or AGPL?', `AGPL. The LICENSE at v8.0.0-beta1 and v8.0.0 is the GNU Affero General Public License v3. No 8.x or later tag in the table is Apache 2.0.`],
+        ['Are the Grafana npm packages AGPL?', 'Not all of them. LICENSING.md lists packages/grafana-data/, packages/grafana-runtime/ and packages/grafana-ui/ among the folders licensed under Apache-2.0. Read LICENSING.md at the tag you use, since the list changes between versions. This page is information, not legal advice.'],
+      ]; } },
+  { slug: 'n8n-sustainable-use-license', key: 'n8n', name: 'n8n', tag: 'n8n@0.168.2',
+    h1: 'n8n license by version: Sustainable Use License (fair-code) since 0.169.0, Commons Clause before',
+    title: 'n8n license: Sustainable Use License since 0.169.0, Commons Clause before',
+    check(d) { for (const [t, lic] of [['n8n@0.168.1', N8N_CC], ['n8n@0.168.2', N8N_CC], ['n8n@0.169.0', 'SUL-1.0'], ['n8n@1.0.0', 'SUL-1.0']])
+        if (row(d, 'n8n', t).license !== lic) throw new Error(`n8n ${t} no longer matches the page`);
+      const n = n8n(d);
+      if (n.rs.some((r) => r.license === N8N_CC && ncmp(r.tag, 'n8n@0.168.2') > 0)) throw new Error('n8n: a Commons Clause tag is newer than 0.168.2');
+      if (n.rs.some((r) => r.license !== N8N_CC && ncmp(r.tag, 'n8n@0.169.0') < 0)) throw new Error('n8n: a Sustainable Use License tag is older than 0.169.0');
+      if (n.rs.some((r) => r.license !== N8N_CC && r.license !== 'SUL-1.0')) throw new Error('n8n: a tag has a license the page does not describe');
+      if (!row(d, 'n8n', 'n8n@0.193.0').exceptions || row(d, 'n8n', 'n8n@0.192.0').exceptions) throw new Error('n8n: the .ee. Enterprise License start moved'); },
+    desc: (d) => `n8n is under the Sustainable Use License (fair-code, not open source) since n8n@0.169.0 (${row(d, 'n8n', 'n8n@0.169.0').published}). Up to n8n@0.168.2 it was Apache 2.0 with the Commons Clause. Table by version with the LICENSE.md file at each tag as proof.`,
+    lead(d) { const a = row(d, 'n8n', 'n8n@0.168.2'), b = row(d, 'n8n', 'n8n@0.169.0'), l = n8n(d).latest;
+      return `<p class="lead">n8n's LICENSE.md changed from Apache 2.0 with the Commons Clause to the Sustainable Use License on 2022-03-17 (<a href="${hu(N8N_COMMIT)}">commit 521cf51</a>). The last tag with the Commons Clause is <a href="${hu(a.proof)}">n8n@0.168.2</a> (${a.published}). <a href="${hu(b.proof)}">n8n@0.169.0</a> (${b.published}) is the first under the Sustainable Use License${l ? `, and every later tag up to <a href="${hu(l.proof)}">${esc(l.tag)}</a> keeps it` : ''}. Neither is an open source license.</p>`; },
+    appName: 'License As-Of: n8n license by version', button: 'Check the n8n license on a date',
+    tableTitle: 'n8n license by version',
+    table: (d) => n8nTable(d),
+    how: () => `<p>The tool reads LICENSE.md at each git tag of n8n-io/n8n (tags are named n8n@x.y.z) and the release date from GitHub. Neither license has a Change Date, so an n8n version does not turn into another license over time. Release order and version order differ: 1.0.0 is dated before 0.236.0, so check the exact tag you run.</p>`,
+    extra: (d) => { const e = row(d, 'n8n', 'n8n@0.193.0'), l = n8n(d).latest;
+      return `<h2>What the Sustainable Use License allows</h2>
+<p>From LICENSE.md: "You may use or modify the software only for your own internal business purposes or for non-commercial or personal use. You may distribute the software or provide it to others only if you do so free of charge for non-commercial purposes." The Commons Clause before it said the license "does not grant to you, the right to Sell the Software". The <a href="${hu(N8N_README(l ? l.tag : 'n8n@0.169.0'))}">README</a> calls n8n fair-code.</p>
+<h2>Enterprise files (.ee.)</h2>
+<p>Since <a href="${hu(e.proof)}">n8n@0.193.0</a> (${e.published}; <a href="${hu(N8N_EE_COMMIT)}">commit 3939d52</a>), LICENSE.md says files with ".ee." in their name or ".ee" in their folder name are NOT under the Sustainable Use License: they need an n8n Enterprise License (LICENSE_EE.md). The tool reports this as an exception for *.ee.*.</p>
+<h2>Use it from code or an AI agent</h2>
+<p>The same check is a free JSON API with no key: <a href="/api/asof?repo=n8n-io/n8n&amp;tag=n8n%400.168.2&amp;date=2026-12-31">/api/asof?repo=n8n-io/n8n&amp;tag=n8n%400.168.2&amp;date=2026-12-31</a> (<a href="/openapi.json">OpenAPI</a>). AI agents can add the remote MCP server at <code>${O}/mcp</code> (tool <code>license_as_of</code>). Details for agents: <a href="/llms.txt">llms.txt</a>. Limit: 20 lookups per minute per IP.</p>`; },
+    faq(d) { const a = row(d, 'n8n', 'n8n@0.168.2'), b = row(d, 'n8n', 'n8n@0.169.0'), l = n8n(d).latest;
+      return [
+        ['What license is n8n under?', l ? `The Sustainable Use License, Version 1.0. LICENSE.md at the latest release, ${l.tag} (${l.published}), says so, with files marked .ee. under the n8n Enterprise License instead.` : 'The Sustainable Use License, Version 1.0, with files marked .ee. under the n8n Enterprise License.'],
+        ['When did the n8n license change?', `LICENSE.md on the main branch changed to the Sustainable Use License in a commit dated 2022-03-17 ("Change to the Sustainable Use License"). The first tag carrying it is n8n@0.169.0 (${b.published}).`],
+        ['What is the last n8n version with the Commons Clause?', `n8n@0.168.2, dated ${a.published}. Its LICENSE.md is the Commons Clause License Condition v1.0 on top of the Apache License 2.0, as at every earlier tag in the table back to n8n@0.2.0.`],
+        ['Is n8n open source?', 'Not under the OSI definition. Both the Sustainable Use License and Apache 2.0 with the Commons Clause limit commercial use, so neither is an open source license. n8n calls its model fair-code: the source is public and you can self-host it.'],
+        ['Can I use n8n for commercial use?', 'LICENSE.md allows use "for your own internal business purposes", so a company can run n8n for its own work. It does not allow distributing it or providing it to others except free of charge for non-commercial purposes. This page is information, not legal advice: read the license text.'],
+      ]; } },
+  { slug: 'consul-license-change', key: 'consul', name: 'Consul', tag: 'v1.16.4',
+    h1: 'Consul license change: last MPL version 1.16.4, and when each BUSL version turns MPL 2.0',
+    title: 'Consul license change: last MPL version 1.16.4, and BUSL dates by version',
+    check(d) { for (const [t, lic] of [['v1.14.11', 'MPL-2.0'], ['v1.15.8', 'MPL-2.0'], ['v1.15.9', 'BUSL-1.1'], ['v1.16.4', 'MPL-2.0'], ['v1.16.5', 'BUSL-1.1'], ['v1.17.0', 'BUSL-1.1']])
+        if (row(d, 'consul', t).license !== lic) throw new Error(`Consul ${t} no longer matches the page`);
+      if (d.projects.consul.rows.some((r) => r.license === 'MPL-2.0' && cmp(r.tag, 'v1.16.4') > 0)) throw new Error('Consul: an MPL tag is newer than 1.16.4'); },
+    desc: (d) => `Consul 1.16.4 is the last MPL 2.0 version (1.15.8 on the 1.15 line); 1.17.0, 1.16.5, 1.15.9 and later are BUSL 1.1. Table of each Consul version, its license and the date it turns MPL 2.0 (1.17.0 on ${row(d, 'consul', 'v1.17.0').changeDate}), with the LICENSE file at each tag as proof.`,
+    lead(d) { const a = row(d, 'consul', 'v1.16.4'), b = row(d, 'consul', 'v1.16.5'), c = row(d, 'consul', 'v1.17.0'), e = row(d, 'consul', 'v1.15.8'), f = row(d, 'consul', 'v1.15.9');
+      return `<p class="lead">Consul's LICENSE changed from MPL 2.0 to the Business Source License 1.1 on main on 2023-08-11 (<a href="${hu(CONSUL_COMMIT)}">commit 5fb9df1</a>). The first release line under BUSL is <a href="${hu(c.proof)}">1.17.0</a> (${c.published}). Older lines got MPL 2.0 patches until December 2023: the LICENSE at <a href="${hu(a.proof)}">v1.16.4</a> (${a.published}) and <a href="${hu(e.proof)}">v1.15.8</a> (${e.published}) is MPL 2.0; at <a href="${hu(b.proof)}">v1.16.5</a> (${b.published}) and <a href="${hu(f.proof)}">v1.15.9</a> (${f.published}) it is BUSL 1.1. So the last MPL Consul is 1.16.4. Each BUSL version turns MPL 2.0 four years after its own release: 1.17.0 on ${c.changeDate}.</p>`; },
+    appName: 'License As-Of: Consul license change',
+    how: () => `<p>Each BUSL 1.1 LICENSE in hashicorp/consul sets the Change Date as "Four years from the date the Licensed Work is published" and the Change License as MPL 2.0. So every version converts on the fourth anniversary of its own release, not on one date for the whole project. The tool reads the LICENSE file at each git tag and the release date from GitHub. Release order and version order differ: 1.17.0 came out before the last MPL patches of 1.15 and 1.16, so check the exact tag you run.</p>`,
+    extra: () => `<h2>Use it from code or an AI agent</h2>
+<p>The same check is a free JSON API with no key: <a href="/api/asof?repo=hashicorp/consul&amp;tag=v1.16.5&amp;date=2026-12-31">/api/asof?repo=hashicorp/consul&amp;tag=v1.16.5&amp;date=2026-12-31</a> (<a href="/openapi.json">OpenAPI</a>). AI agents can add the remote MCP server at <code>${O}/mcp</code> (tool <code>license_as_of</code>). Details for agents: <a href="/llms.txt">llms.txt</a>. Limit: 20 lookups per minute per IP.</p>`,
+    faq(d) { const a = row(d, 'consul', 'v1.16.4'), b = row(d, 'consul', 'v1.16.5'), c = row(d, 'consul', 'v1.17.0'), e = row(d, 'consul', 'v1.15.8'), f = row(d, 'consul', 'v1.15.9'), g = row(d, 'consul', 'v1.14.11'), l = d.projects.consul.rows.find((x) => x.latest);
+      return [
+        ['When did the Consul license change?', `The LICENSE on the main branch changed from MPL 2.0 to BUSL 1.1 in a commit dated 2023-08-11. Releases followed at different times: 1.17.0 (${c.published}) is BUSL 1.1, while 1.16 and 1.15 patches stayed MPL 2.0 until ${a.published}.`],
+        ['What is the last MPL version of Consul?', `Consul 1.16.4, released ${a.published}. Its LICENSE file at the tag is MPL 2.0. On the 1.15 line it is 1.15.8 (${e.published}). The 1.14 line ended at 1.14.11 (${g.published}), also MPL 2.0.`],
+        ['Is all of Consul 1.16 MPL?', `No. 1.16.0 to 1.16.4 are MPL 2.0 (the table shows 1.16.4), but the LICENSE at v1.16.5 (${b.published}) is BUSL 1.1 and says "${lw(b)}". The same happened on the 1.15 line at 1.15.9 (${f.published}), whose LICENSE says "${lw(f)}". The file at the v1.16.4 tag itself is MPL 2.0: read the LICENSE at the exact tag you run.`],
+        ['When does Consul 1.17.0 become MPL 2.0?', `On ${c.changeDate}: its LICENSE says the Change Date is "${q(c.changeDateText)}". Consul 1.16.5 converts on ${b.changeDate} and 1.15.9 on ${f.changeDate}.`],
+        ['Who is the licensor now?', l ? `The LICENSE at the latest release, ${l.tag}, names "${l.licensor}" as Licensor. The file was changed from HashiCorp, Inc. in a commit dated 2026-03-18; 1.20.0 and earlier BUSL tags in the table name HashiCorp, Inc.` : 'See the LICENSE file at the tag you use.'],
+        ['Can I use BUSL Consul in production?', 'The Additional Use Grant in the 1.17.0 LICENSE allows production use, provided such use does not include offering the Licensed Work to third parties on a hosted or embedded basis which is competitive with HashiCorp\'s products. Later tags carry a longer grant that defines a "competitive offering". Read the grant in the LICENSE at your tag. This page is information, not legal advice.'],
+      ]; } },
 ];
 
 // Rows of the BUSL table: [project key in intent-data.json, tag]
@@ -246,7 +380,65 @@ ${c.rs.map((r) => { const done = r.changeDate && r.changeDate <= d.fetchedAt;
 ${sc ? `<p>* Scope of the BUSL rows, as the tool reports it: ${esc(sc)}.</p>` : ''}${d.projects.cockroach.missing.length ? `\n<p>Not shown (could not be read): ${d.projects.cockroach.missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
 }
 
+// n8n (31/12 15:05): tags are n8n@x.y.z; LICENSE.md Apache 2.0 + Commons Clause up to n8n@0.168.2, Sustainable Use License from
+// n8n@0.169.0 (commit 521cf51, 2022-03-17); .ee. files under the n8n Enterprise License from n8n@0.193.0 (commit 3939d52, 2022-08-29).
+const N8N_CC = 'Apache-2.0 AND LicenseRef-Commons-Clause';
+const N8N_COMMIT = 'https://github.com/n8n-io/n8n/commit/521cf51e7cfb73ad60650b72206083d4c2666d29';
+const N8N_EE_COMMIT = 'https://github.com/n8n-io/n8n/commit/3939d52851';
+const N8N_README = (tag) => `https://raw.githubusercontent.com/n8n-io/n8n/refs/tags/${encodeURIComponent(tag)}/README.md`;
+const nver = (t) => t.replace(/^n8n@/, '');
+const ncmp = (a, b) => cmp(nver(a), nver(b));
+function n8n(d) { const rs = [...d.projects.n8n.rows].sort((a, b) => ncmp(a.tag, b.tag)); return { rs, latest: rs.find((r) => r.latest) }; }
+function n8nTable(d) {
+  const lic = (r) => r.license === N8N_CC ? 'Apache 2.0 + Commons Clause' : r.license === 'SUL-1.0' ? `Sustainable Use License${r.exceptions ? '; .ee. files: n8n Enterprise License' : ''}` : 'not recognised';
+  return `<p>Read from LICENSE.md at each tag on ${esc(d.fetchedAt)}. Released = the earlier of the GitHub release date and the tagged commit date.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="n8n license by version"><table>
+<thead><tr><th scope="col">Version</th><th scope="col">License at tag</th><th scope="col">Released</th><th scope="col">Proof</th></tr></thead>
+<tbody>
+${n8n(d).rs.map((r) => `<tr><td>${esc(nver(r.tag))}${r.latest ? ' (latest)' : ''}</td><td>${esc(lic(r))}</td><td><a href="${hu(r.publishedSource)}">${esc(r.published)}</a></td><td><a class="proof" href="${hu(r.proof)}">LICENSE.md at ${esc(r.tag)}</a></td></tr>`).join('\n')}
+</tbody>
+</table></div>${d.projects.n8n.missing.length ? `\n<p>Not shown (could not be read): ${d.projects.n8n.missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
+}
+// Grafana (31/12 14:15): Apache 2.0 -> AGPLv3 on main in 8db3eb9 (2021-04-20); 7.5.x patches stayed Apache until 7.5.17 (2022-09-26).
+const GRAFANA_COMMIT = 'https://github.com/grafana/grafana/commit/8db3eb90ae8c20e1a2bbbad300e0683def9bf8fb', GRAFANA_FIRST_AGPL = 'v8.0.0-beta1';
+const GRAFANA_LICENSING = (tag) => `https://raw.githubusercontent.com/grafana/grafana/refs/tags/${tag}/LICENSING.md`;
+// version order with pre-releases (8.0.0-beta1 before 8.0.0)
+const gcmp = (a, b) => { const p = (t) => { const [v, pre] = ver(t).split('-'); return [...v.split('.').map(Number), pre ? 0 : 1, pre || '']; };
+  const x = p(a), y = p(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return x[4].localeCompare(y[4]); };
+function grafana(d) { const rs = [...d.projects.grafana.rows].sort((a, b) => gcmp(a.tag, b.tag)); return { rs, latest: rs.find((r) => r.latest) }; }
+function grafanaTable(d) {
+  const lic = { 'Apache-2.0': 'Apache 2.0', 'AGPL-3.0-only': 'AGPLv3 (some folders Apache 2.0)' };
+  return `<p>Read from the LICENSE file at each tag on ${esc(d.fetchedAt)}. Released = the earlier of the GitHub release date and the tagged commit date.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Grafana license by version"><table>
+<thead><tr><th scope="col">Version</th><th scope="col">License at tag</th><th scope="col">Released</th><th scope="col">Proof</th></tr></thead>
+<tbody>
+${grafana(d).rs.map((r) => `<tr><td>${esc(ver(r.tag))}${r.latest ? ' (latest)' : ''}</td><td>${esc(lic[r.license] || nm(r.license) || 'not recognised')}</td><td><a href="${hu(r.publishedSource)}">${esc(r.published)}</a></td><td><a class="proof" href="${hu(r.proof)}">LICENSE at ${esc(r.tag)}</a></td></tr>`).join('\n')}
+</tbody>
+</table></div>${d.projects.grafana.missing.length ? `\n<p>Not shown (could not be read): ${d.projects.grafana.missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
+}
+// MinIO: release tags are dates (RELEASE.2021-04-22T15-44-28Z), so rows sort by date, not by version number
+const CONSUL_COMMIT = 'https://github.com/hashicorp/consul/commit/5fb9df1640cfa1aaf96228da1f44b31ecd6b825a';
+const MINIO_LAST_APACHE = 'RELEASE.2021-04-22T15-44-28Z', MINIO_FIRST_AGPL = 'RELEASE.2021-05-11T23-27-41Z', MINIO_NEWEST = 'RELEASE.2025-10-15T17-29-55Z';
+const MINIO_COMMIT = 'https://github.com/minio/minio/commit/069432566fcfac1f1053677cc925ddafd750730a';
+const MINIO_SOURCE_ONLY = 'https://github.com/minio/minio/commit/9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a';
+const MINIO_MAINT = 'https://github.com/minio/minio/commit/27742d469462e1561c776f88ca7a1f26816d69e2';
+function minio(d) { return { rs: [...d.projects.minio.rows].sort((a, b) => a.tag.localeCompare(b.tag)) }; }
+function minioTable(d) {
+  const lic = { 'Apache-2.0': 'Apache 2.0', 'AGPL-3.0-only': 'AGPLv3' };
+  return `<p>Read from the LICENSE file at each tag on ${esc(d.fetchedAt)}. Released = the earlier of the GitHub release date and the tagged commit date.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="MinIO license by release"><table>
+<thead><tr><th scope="col">Release tag</th><th scope="col">License at tag</th><th scope="col">Released</th><th scope="col">Proof</th></tr></thead>
+<tbody>
+${minio(d).rs.map((r) => `<tr><td><code>${esc(r.tag)}</code></td><td>${esc(lic[r.license] || nm(r.license) || 'not recognised')}</td><td><a href="${hu(r.publishedSource)}">${esc(r.published)}</a></td><td><a class="proof" href="${hu(r.proof)}">LICENSE</a></td></tr>`).join('\n')}
+</tbody>
+</table></div>${d.projects.minio.missing.length ? `\n<p>Not shown (could not be read): ${d.projects.minio.missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
+}
+
 // Akka rows: Apache 2.6 tags, BUSL tags from 2.7.0 on (each with its own Change Date)
+function mongo(d) {
+  const rs = sorted(d, 'mongodb'), sspl = rs.filter((r) => r.license === 'SSPL-1.0').sort((a, b) => a.published.localeCompare(b.published));
+  return { rs, agpl: rs.filter((r) => r.license === 'AGPL-3.0-only'), firstSspl: sspl[0], newest: rs.at(-1) };
+}
 function akka(d) {
   const rs = sorted(d, 'akka'), busl = rs.filter((r) => r.license === 'BUSL-1.1'), past = (r) => r.changeDate <= d.fetchedAt;
   return { rs, busl, first: busl[0], newest: busl.at(-1), lastApache: rs.filter((r) => r.license === 'Apache-2.0').at(-1), done: busl.filter(past), wait: busl.filter((r) => !past(r)) };
@@ -265,13 +457,13 @@ ${a.rs.map((r) => `<tr><td>${esc(ver(r.tag))}</td><td>${r.changeDate ? `${esc(r.
 
 function table(d, key, mode) {
   const rows = sorted(d, key), plain = mode === 'plain';
-  return `<table>
+  return `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(d.projects[key].repo)} license by version"><table>
 <caption>Read from the license file at each tag on ${d.fetchedAt}. Release date = earliest of the GitHub release and the tagged commit.</caption>
 <thead><tr><th scope="col">Version</th><th scope="col">Released</th><th scope="col">License at tag</th>${plain ? '' : '<th scope="col">Turns MPL 2.0 on</th>'}<th scope="col">Proof</th></tr></thead>
 <tbody>
 ${rows.map((r) => `<tr><td>${esc(ver(r.tag))}${r.latest ? ' (latest)' : ''}</td><td><a href="${hu(r.publishedSource)}">${r.published}</a></td><td>${esc(plain ? label(r) : r.license)}</td>${plain ? '' : `<td>${r.changeDate ? `${r.changeDate}${r.licenseOnFetchDate === r.changeLicense ? ' (converted)' : ''}` : 'already MPL 2.0'}</td>`}<td><a class="proof" href="${hu(r.proof)}">${esc(r.proof.split('/').pop())} at ${esc(r.tag)}</a></td></tr>`).join('\n')}
 </tbody>
-</table>${d.projects[key].missing.length ? `\n<p>Not shown (could not be read): ${d.projects[key].missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
+</table></div>${d.projects[key].missing.length ? `\n<p>Not shown (could not be read): ${d.projects[key].missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -281,6 +473,9 @@ function checkDates(d) {
   for (const [k, p] of Object.entries(d.projects)) for (const r of p.rows)
     if (!DATE.test(String(r.published)) || (r.changeDate != null && !DATE.test(String(r.changeDate)))) throw new Error(`intent-data.json: bad date in ${k} ${r.tag}`);
 }
+
+// Keep dates and hyphenated tags on one line in the leads (design, 31/12): text between tags only, never inside attributes.
+export const nwLead = (html) => html.replace(/>([^<]*)</g, (m, t) => '>' + t.replace(/[A-Za-z0-9.@]*\d[A-Za-z0-9.@]*(?:-[A-Za-z0-9.@]+)+/g, (x) => { const dot = x.match(/\.+$/)?.[0] || ''; return `<span class="nw">${x.slice(0, x.length - dot.length)}</span>${dot}`; }) + '<');
 
 export function renderIntentPages(d, style, beacon) {
   checkDates(d);
@@ -306,10 +501,10 @@ ${style}
 <main>
 <p><a href="/">License As-Of</a></p>
 <h1>${esc(p.h1)}</h1>
-${p.lead(d)}
+${nwLead(p.lead(d))}
 <form id="f" method="get" action="/check">
   <label class="full">GitHub repository (owner/name)<input name="repo" required value="${esc(repo)}" autocomplete="off"></label>
-  <label>Tag<input name="tag" required value="${esc(p.tag)}" autocomplete="off"></label>
+  <label${p.tag.length > 20 ? " class=\"full\"" : ""}>Tag<input name="tag" required value="${esc(p.tag)}" autocomplete="off"></label>
   <label>Date to check<input name="date" type="date" required></label>
   <button class="full" type="submit">${esc(p.button || `Check ${p.name} license on date`)}</button>
 </form>
