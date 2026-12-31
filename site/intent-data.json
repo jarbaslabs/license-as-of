@@ -1,0 +1,1054 @@
+{
+  "fetchedAt": "2026-12-31",
+  "generator": "scripts/gen-intent.mjs (src/fetch.js lookup + src/asof.js licenseAsOf)",
+  "projects": {
+    "terraform": {
+      "repo": "hashicorp/terraform",
+      "latestTag": "v1.17.3",
+      "rows": [
+        {
+          "tag": "v1.3.10",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-09-13",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.3.10",
+          "license": "MPL-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "MPL-2.0",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.3.10/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Mozilla Public License, version 2.0"
+          ]
+        },
+        {
+          "tag": "v1.4.7",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-09-13",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.4.7",
+          "license": "MPL-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "MPL-2.0",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.4.7/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2014 HashiCorp, Inc."
+          ]
+        },
+        {
+          "tag": "v1.5.5",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-08-09",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.5.5",
+          "license": "MPL-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "MPL-2.0",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.5.5/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2014 HashiCorp, Inc."
+          ]
+        },
+        {
+          "tag": "v1.5.6",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-08-23",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.5.6",
+          "license": "MPL-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "MPL-2.0",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.5.6/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2014 HashiCorp, Inc."
+          ]
+        },
+        {
+          "tag": "v1.5.7",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-09-07",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.5.7",
+          "license": "MPL-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "MPL-2.0",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.5.7/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2014 HashiCorp, Inc."
+          ]
+        },
+        {
+          "tag": "v1.6.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Terraform 1.6.0. The Licensed Work is (c) 2023 HashiCorp, Inc.",
+          "latest": false,
+          "published": "2023-10-04",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.6.0",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-10-04",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.6.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.6.6",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Terraform Version 1.6.0 or later. The Licensed Work is (c) 2023",
+          "latest": false,
+          "published": "2023-12-13",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.6.6",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-12-13",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.6.6/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.7.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Terraform Version 1.6.0 or later. The Licensed Work is (c) 2023",
+          "latest": false,
+          "published": "2024-01-17",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.7.0",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-01-17",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.7.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.8.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Terraform Version 1.6.0 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-04-10",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.8.0",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-04-10",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.8.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.9.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Terraform Version 1.6.0 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-06-26",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.9.0",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-06-26",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.9.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.10.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Terraform Version 1.6.0 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-11-26",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/terraform/commit/24236f4f0bd10ada71d70868abe15f9d88099747",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-11-26",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.10.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.17.3",
+          "licensor": "International Business Machines Corporation (IBM)",
+          "licensedWork": "Terraform Version 1.6.0 or later. The Licensed Work is (c) 2024",
+          "latest": true,
+          "published": "2026-12-02",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/terraform/releases/tag/v1.17.3",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2030-12-02",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/terraform/v1.17.3/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        }
+      ],
+      "missing": []
+    },
+    "vault": {
+      "repo": "hashicorp/vault",
+      "latestTag": "v2.2.3",
+      "rows": [
+        {
+          "tag": "v1.13.12",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-12-05",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/vault/releases/tag/v1.13.12",
+          "license": "MPL-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "MPL-2.0",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.13.12/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2015 HashiCorp, Inc."
+          ]
+        },
+        {
+          "tag": "v1.13.13",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Vault Version 1.13.13 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-01-29",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/vault/commit/12c68983303db23056dfd4295b06724310de3fec",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-01-29",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.13.13/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.14.0",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-06-19",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/vault/commit/13a649f860186dffe3f3a4459814d87191efc321",
+          "license": "MPL-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "MPL-2.0",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.14.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2015 HashiCorp, Inc."
+          ]
+        },
+        {
+          "tag": "v1.14.8",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-12-05",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/vault/releases/tag/v1.14.8",
+          "license": "MPL-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "MPL-2.0",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.14.8/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2015 HashiCorp, Inc."
+          ]
+        },
+        {
+          "tag": "v1.14.9",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Vault Version 1.14.9 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-01-29",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/vault/commit/7c9990adc7b56d27ef5f461ee484764643ba16f7",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-01-29",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.14.9/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.14.10",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Vault Version 1.14.9 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-02-28",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/vault/commit/7d15950da2e3d835077f5b896354de5c01f27570",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-02-28",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.14.10/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.15.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Vault 1.15.0-rc1. The Licensed Work is (c) 2023 HashiCorp, Inc.",
+          "latest": false,
+          "published": "2023-09-22",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/vault/commit/b4d07277a6c5318bb50d3b94bbd6135dccb4c601",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-09-22",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.15.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.16.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Vault Version 1.15.0 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-03-25",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/vault/commit/c20eae3e84c55bf5180ac890b83ee81c9d7ded8b",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-03-25",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.16.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.17.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Vault Version 1.15.0 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-06-10",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/vault/commit/72850df1bc10581b74ba5f0f7b3736f31c034235",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-06-10",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.17.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.18.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Vault Version 1.15.0 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-10-08",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/vault/commit/77f26ba561a4b6b1ccd5071b8624cefef7a72e84",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-10-08",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v1.18.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v2.2.3",
+          "licensor": "International Business Machines Corporation (IBM)",
+          "licensedWork": "Vault Version 1.15.0 or later. The Licensed Work is (c) 2024",
+          "latest": true,
+          "published": "2026-12-21",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/vault/releases/tag/v2.2.3",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2030-12-21",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/vault/v2.2.3/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        }
+      ],
+      "missing": []
+    },
+    "redis": {
+      "repo": "redis/redis",
+      "latestTag": "8.12.2",
+      "rows": [
+        {
+          "tag": "7.2.0",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-08-15",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/redis/redis/releases/tag/7.2.0",
+          "license": "BSD-3-Clause",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "BSD-3-Clause",
+          "proof": "https://raw.githubusercontent.com/redis/redis/7.2.0/COPYING",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2006-2020, Salvatore Sanfilippo"
+          ]
+        },
+        {
+          "tag": "7.2.4",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2024-01-09",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/redis/redis/releases/tag/7.2.4",
+          "license": "BSD-3-Clause",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "BSD-3-Clause",
+          "proof": "https://raw.githubusercontent.com/redis/redis/7.2.4/COPYING",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2006-2020, Salvatore Sanfilippo"
+          ]
+        },
+        {
+          "tag": "7.2.5",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2024-05-19",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/redis/redis/releases/tag/7.2.5",
+          "license": "BSD-3-Clause",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "BSD-3-Clause",
+          "proof": "https://raw.githubusercontent.com/redis/redis/7.2.5/COPYING",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2006-2020, Salvatore Sanfilippo"
+          ]
+        },
+        {
+          "tag": "7.2.17",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2026-10-26",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/redis/redis/releases/tag/7.2.17",
+          "license": "BSD-3-Clause",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "BSD-3-Clause",
+          "proof": "https://raw.githubusercontent.com/redis/redis/7.2.17/COPYING",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Copyright (c) 2006-2020, Salvatore Sanfilippo"
+          ]
+        },
+        {
+          "tag": "7.4.0",
+          "licensor": "the entity offering these terms, which includes Redis Ltd. on",
+          "licensedWork": null,
+          "latest": false,
+          "published": "2024-07-29",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/redis/redis/releases/tag/7.4.0",
+          "license": "LicenseRef-RSALv2 OR SSPL-1.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "LicenseRef-RSALv2 OR SSPL-1.0",
+          "proof": "https://raw.githubusercontent.com/redis/redis/7.4.0/LICENSE.txt",
+          "licenses": [
+            "LicenseRef-RSALv2",
+            "SSPL-1.0"
+          ],
+          "choice": true,
+          "notice": "choice",
+          "exceptions": null,
+          "quotes": [
+            "After this date, contributions are subject to the user's choice of the Redis Source Available License v2 (RSALv2) or the Server Side Public License v1 (SSPLv1), as follows."
+          ]
+        },
+        {
+          "tag": "7.4.12",
+          "licensor": "the entity offering these terms, which includes Redis Ltd. on",
+          "licensedWork": null,
+          "latest": false,
+          "published": "2026-10-26",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/redis/redis/releases/tag/7.4.12",
+          "license": "LicenseRef-RSALv2 OR SSPL-1.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "LicenseRef-RSALv2 OR SSPL-1.0",
+          "proof": "https://raw.githubusercontent.com/redis/redis/7.4.12/LICENSE.txt",
+          "licenses": [
+            "LicenseRef-RSALv2",
+            "SSPL-1.0"
+          ],
+          "choice": true,
+          "notice": "choice",
+          "exceptions": null,
+          "quotes": [
+            "After this date, contributions are subject to the user's choice of the Redis Source Available License v2 (RSALv2) or the Server Side Public License v1 (SSPLv1), as follows."
+          ]
+        },
+        {
+          "tag": "8.0.0",
+          "licensor": "the entity offering these terms, which includes Redis Ltd. on",
+          "licensedWork": null,
+          "latest": false,
+          "published": "2025-05-02",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/redis/redis/releases/tag/8.0.0",
+          "license": "LicenseRef-RSALv2 OR SSPL-1.0 OR AGPL-3.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "LicenseRef-RSALv2 OR SSPL-1.0 OR AGPL-3.0",
+          "proof": "https://raw.githubusercontent.com/redis/redis/8.0.0/LICENSE.txt",
+          "licenses": [
+            "LicenseRef-RSALv2",
+            "SSPL-1.0",
+            "AGPL-3.0"
+          ],
+          "choice": true,
+          "notice": "choice",
+          "exceptions": null,
+          "quotes": [
+            "After this release, contributions are subject to your choice of: (a) the Redis Source Available License v2 (RSALv2);or (b) the Server Side Public License v1 (SSPLv1); or (c) the GNU Affero General Public License v3 (AGPLv3).",
+            "Redis Open Source 7.2 and prior releases remain subject to the BSDv3 clause license as referenced in the REDISCONTRIBUTIONS.txt file."
+          ]
+        },
+        {
+          "tag": "8.12.2",
+          "licensor": "the entity offering these terms, which includes Redis Ltd. on",
+          "licensedWork": null,
+          "latest": true,
+          "published": "2026-12-08",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/redis/redis/releases/tag/8.12.2",
+          "license": "LicenseRef-RSALv2 OR SSPL-1.0 OR AGPL-3.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "LicenseRef-RSALv2 OR SSPL-1.0 OR AGPL-3.0",
+          "proof": "https://raw.githubusercontent.com/redis/redis/8.12.2/LICENSE.txt",
+          "licenses": [
+            "LicenseRef-RSALv2",
+            "SSPL-1.0",
+            "AGPL-3.0"
+          ],
+          "choice": true,
+          "notice": "choice",
+          "exceptions": null,
+          "quotes": [
+            "After this release, contributions are subject to your choice of: (a) the Redis Source Available License v2 (RSALv2);or (b) the Server Side Public License v1 (SSPLv1); or (c) the GNU Affero General Public License v3 (AGPLv3).",
+            "Redis Open Source 7.2 and prior releases remain subject to the BSDv3 clause license as referenced in the REDISCONTRIBUTIONS.txt file."
+          ]
+        }
+      ],
+      "missing": []
+    },
+    "elasticsearch": {
+      "repo": "elastic/elasticsearch",
+      "latestTag": "v9.6.0",
+      "rows": [
+        {
+          "tag": "v6.8.23",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2021-12-29",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/elastic/elasticsearch/commit/4f67856884ff580d8b48a858411b8c17cb0f8cdb",
+          "license": "Apache-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "Apache-2.0",
+          "proof": "https://raw.githubusercontent.com/elastic/elasticsearch/v6.8.23/LICENSE.txt",
+          "licenses": [
+            "Apache-2.0"
+          ],
+          "choice": false,
+          "notice": "default",
+          "exceptions": [
+            {
+              "path": "x-pack",
+              "licenses": [
+                "LicenseRef-Elastic-License"
+              ]
+            }
+          ],
+          "quotes": [
+            "The default license throughout the repository is Apache License 2.0 unless the header specifies another license.",
+            "Elastic Licensed code is found only in the x-pack directory."
+          ]
+        },
+        {
+          "tag": "v7.10.2",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2021-01-06",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/elastic/elasticsearch/commit/747e1cc71def077253878a59143c1f785afa92b9",
+          "license": "Apache-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "Apache-2.0",
+          "proof": "https://raw.githubusercontent.com/elastic/elasticsearch/v7.10.2/LICENSE.txt",
+          "licenses": [
+            "Apache-2.0"
+          ],
+          "choice": false,
+          "notice": "default",
+          "exceptions": [
+            {
+              "path": "x-pack",
+              "licenses": [
+                "LicenseRef-Elastic-License"
+              ]
+            }
+          ],
+          "quotes": [
+            "The default license throughout the repository is Apache License 2.0 unless the header specifies another license.",
+            "Elastic Licensed code is found only in the x-pack directory."
+          ]
+        },
+        {
+          "tag": "v7.11.0",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2021-02-08",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/elastic/elasticsearch/commit/8ced7813d6f16d2ef30792e2fcde3e755795ee04",
+          "license": "SSPL-1.0 OR Elastic-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "SSPL-1.0 OR Elastic-2.0",
+          "proof": "https://raw.githubusercontent.com/elastic/elasticsearch/v7.11.0/LICENSE.txt",
+          "licenses": [
+            "SSPL-1.0",
+            "Elastic-2.0"
+          ],
+          "choice": true,
+          "notice": "default",
+          "exceptions": [
+            {
+              "path": "x-pack",
+              "licenses": [
+                "Elastic-2.0"
+              ]
+            }
+          ],
+          "quotes": [
+            "The default throughout the repository is a dual license under the Server Side Public License, v 1 and the Elastic License 2.0, unless the header specifies another license.",
+            "Code that is licensed solely under the Elastic License 2.0 is found only in the x-pack folder."
+          ]
+        },
+        {
+          "tag": "v7.17.29",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2025-06-18",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/elastic/elasticsearch/commit/580aff1a0064ce4c93293aaab6fcc55e22c10d1c",
+          "license": "SSPL-1.0 OR Elastic-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "SSPL-1.0 OR Elastic-2.0",
+          "proof": "https://raw.githubusercontent.com/elastic/elasticsearch/v7.17.29/LICENSE.txt",
+          "licenses": [
+            "SSPL-1.0",
+            "Elastic-2.0"
+          ],
+          "choice": true,
+          "notice": "default",
+          "exceptions": [
+            {
+              "path": "x-pack",
+              "licenses": [
+                "Elastic-2.0"
+              ]
+            }
+          ],
+          "quotes": [
+            "The default throughout the repository is a dual license under the Server Side Public License, v 1 and the Elastic License 2.0, unless the header specifies another license.",
+            "Code that is licensed solely under the Elastic License 2.0 is found only in the x-pack folder."
+          ]
+        },
+        {
+          "tag": "v8.15.5",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2024-11-21",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/elastic/elasticsearch/commit/b10896bcfe167cce44a84ba2771d101fb596d40d",
+          "license": "SSPL-1.0 OR Elastic-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "SSPL-1.0 OR Elastic-2.0",
+          "proof": "https://raw.githubusercontent.com/elastic/elasticsearch/v8.15.5/LICENSE.txt",
+          "licenses": [
+            "SSPL-1.0",
+            "Elastic-2.0"
+          ],
+          "choice": true,
+          "notice": "default",
+          "exceptions": [
+            {
+              "path": "x-pack",
+              "licenses": [
+                "Elastic-2.0"
+              ]
+            }
+          ],
+          "quotes": [
+            "The default throughout the repository is a dual license under the Server Side Public License, v 1 and the Elastic License 2.0, unless the header specifies another license.",
+            "Code that is licensed solely under the Elastic License 2.0 is found only in the x-pack folder."
+          ]
+        },
+        {
+          "tag": "v8.16.0",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2024-11-08",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/elastic/elasticsearch/commit/12ff76a92922609df4aba61a368e7adf65589749",
+          "license": "AGPL-3.0-only OR SSPL-1.0 OR Elastic-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "AGPL-3.0-only OR SSPL-1.0 OR Elastic-2.0",
+          "proof": "https://raw.githubusercontent.com/elastic/elasticsearch/v8.16.0/LICENSE.txt",
+          "licenses": [
+            "AGPL-3.0-only",
+            "SSPL-1.0",
+            "Elastic-2.0"
+          ],
+          "choice": true,
+          "notice": "default",
+          "exceptions": [
+            {
+              "path": "x-pack",
+              "licenses": [
+                "Elastic-2.0"
+              ]
+            }
+          ],
+          "quotes": [
+            "The default throughout the repository is a triple license under the \"GNU Affero General Public License v3.0 only\", \"the Server Side Public License, v 1\", and the \"Elastic License 2.0\", unless the header specifies another license.",
+            "Code that is licensed solely under the \"Elastic License 2.0\" is found only in the x-pack folder."
+          ]
+        },
+        {
+          "tag": "v9.6.0",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": true,
+          "published": "2026-12-01",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/elastic/elasticsearch/commit/652adcbb4f0ec11fa3948fb0a1a1192149dcc5cf",
+          "license": "AGPL-3.0-only OR SSPL-1.0 OR Elastic-2.0",
+          "family": "permanent",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": "AGPL-3.0-only OR SSPL-1.0 OR Elastic-2.0",
+          "proof": "https://raw.githubusercontent.com/elastic/elasticsearch/v9.6.0/LICENSE.txt",
+          "licenses": [
+            "AGPL-3.0-only",
+            "SSPL-1.0",
+            "Elastic-2.0"
+          ],
+          "choice": true,
+          "notice": "default",
+          "exceptions": [
+            {
+              "path": "x-pack",
+              "licenses": [
+                "Elastic-2.0"
+              ]
+            }
+          ],
+          "quotes": [
+            "The default throughout the repository is a triple license under the \"GNU Affero General Public License v3.0 only\", \"the Server Side Public License, v 1\", and the \"Elastic License 2.0\", unless the header specifies another license.",
+            "Code that is licensed solely under the \"Elastic License 2.0\" is found only in the x-pack folder."
+          ]
+        }
+      ],
+      "missing": []
+    }
+  }
+}

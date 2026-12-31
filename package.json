@@ -1,0 +1,16 @@
+{
+  "name": "license-as-of",
+  "version": "0.2.0",
+  "description": "Which license did package X version Y have on date D, with proof. By Jarbas Labs.",
+  "type": "module",
+  "main": "src/asof.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "site": "node build.mjs",
+    "build": "node build.mjs"
+  },
+  "license": "MIT"
+}

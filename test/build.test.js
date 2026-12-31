@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const KEY = '0123456789abcdef0123456789abcdef';
+const ENV = { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: KEY };
+
+test('build writes the IndexNow key file and an active analytics beacon', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
+  execFileSync('node', ['build.mjs', out], { env: ENV });
+  const key = KEY;
+  assert.equal(readFileSync(join(out, `${key}.txt`), 'utf8'), key);
+  const html = readFileSync(join(out, 'index.html'), 'utf8');
+  assert.match(html, /data-cf-beacon='\{"token":"[0-9a-f]{32}"\}'/);
+  assert.ok(!html.includes('<!--BEACON-->'));
+});
+
+test('build writes the two SEO intent pages with tool, proof table, FAQ schema, beacon and sitemap entries', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
+  execFileSync('node', ['build.mjs', out], { env: ENV });
+  const sitemap = readFileSync(join(out, 'sitemap.xml'), 'utf8');
+  const index = readFileSync(join(out, 'index.html'), 'utf8');
+  const pages = {
+    'terraform-last-mpl-version': ['Terraform last MPL version: 1.5.7, and when each BUSL version turns MPL 2.0', 'hashicorp/terraform', 'vault-last-mpl-version'],
+    'vault-last-mpl-version': ['Vault last MPL version, and when each BUSL version turns MPL 2.0', 'hashicorp/vault', 'terraform-last-mpl-version'],
+  };
+  for (const [slug, [h1, repo, other]] of Object.entries(pages)) {
+    const html = readFileSync(join(out, `${slug}.html`), 'utf8');
+    const kw = slug.split('-').slice(0, 1)[0];
+    assert.match(html, new RegExp(`<title>${kw[0].toUpperCase() + kw.slice(1)} last MPL version`));
+    assert.ok(html.includes(`<h1>${h1}</h1>`), `${slug} H1`);
+    assert.ok(html.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+    assert.match(html, /data-cf-beacon='\{"token":"[0-9a-f]{32}"\}'/);
+    assert.ok(html.includes(`value="${repo}"`), 'tool prefilled');
+    assert.ok(html.indexOf('<form id="f">') < html.indexOf('<table>'), 'tool above the table');
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    assert.deepEqual(ld.map((x) => x['@type']), ['WebApplication', 'FAQPage']);
+    assert.ok(ld[1].mainEntity.length >= 3);
+    const rows = html.match(/<tbody>([\s\S]*?)<\/tbody>/)[1].match(/<tr>[\s\S]*?<\/tr>/g);
+    assert.ok(rows.length >= 8);
+    for (const r of rows) assert.match(r, new RegExp(`<a class="proof" href="https://raw\\.githubusercontent\\.com/${repo}/v[0-9.]+/LICENSE">`));
+    assert.ok(html.includes('href="/"') && html.includes(`href="/${other}"`), 'links to index and the other page');
+    assert.ok(index.includes(`href="/${slug}"`), 'index links here');
+    assert.ok(sitemap.includes(`<loc>https://license-as-of.jarbaslabs.dev/${slug}</loc>`));
+  }
+});
+
+test('intent data says what the LICENSE files say (1.5.7 MPL, 1.6.0 BUSL to 2027-10-04, Vault 1.14.8 MPL, 1.14.9 BUSL)', () => {
+  const d = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url)));
+  const get = (k, t) => d.projects[k].rows.find((r) => r.tag === t);
+  assert.equal(get('terraform', 'v1.5.7').license, 'MPL-2.0');
+  assert.equal(get('terraform', 'v1.6.0').license, 'BUSL-1.1');
+  assert.equal(get('terraform', 'v1.6.0').changeDate, '2027-10-04');
+  assert.equal(get('vault', 'v1.14.8').license, 'MPL-2.0');
+  assert.equal(get('vault', 'v1.14.9').license, 'BUSL-1.1');
+  assert.equal(get('vault', 'v1.15.0').changeDate, '2027-09-22');
+});
+
+test('Redis and Elasticsearch intent pages: multi-license rows, by-date FAQ, cross links, sitemap', () => {
+  const d = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url)));
+  const r = (k, t) => d.projects[k].rows.find((x) => x.tag === t);
+  assert.equal(r('redis', '7.2.0').license, 'BSD-3-Clause');
+  assert.deepEqual(r('redis', '7.4.0').licenses, ['LicenseRef-RSALv2', 'SSPL-1.0']);
+  assert.ok(r('redis', '8.0.0').licenses.includes('AGPL-3.0'));
+  assert.equal(r('elasticsearch', 'v7.10.2').license, 'Apache-2.0');
+  assert.equal(r('elasticsearch', 'v7.11.0').license, 'SSPL-1.0 OR Elastic-2.0');
+  assert.ok(r('elasticsearch', 'v8.16.0').licenses.includes('AGPL-3.0-only'));
+  const out = mkdtempSync(join(tmpdir(), 'lao-')); execFileSync('node', ['build.mjs', out], { env: ENV });
+  const dir = new URL(`file://${out}/`);
+  for (const slug of ['redis-last-bsd-version', 'elasticsearch-last-apache-version']) {
+    const h = readFileSync(new URL(`${slug}.html`, dir), 'utf8');
+    assert.match(h, /"@type":"FAQPage"/);
+    assert.match(h, /cloudflareinsights/);
+    for (const o of ['terraform-last-mpl-version', 'vault-last-mpl-version', 'redis-last-bsd-version', 'elasticsearch-last-apache-version'].filter((x) => x !== slug))
+      assert.ok(h.includes(`href="/${o}"`), `${slug} links ${o}`);
+    assert.ok(readFileSync(new URL('sitemap.xml', dir), 'utf8').includes(slug));
+    assert.ok(readFileSync(new URL('llms.txt', dir), 'utf8').includes(slug));
+  }
+  const red = readFileSync(new URL('redis-last-bsd-version.html', dir), 'utf8');
+  assert.match(red, /<h1>Redis last BSD version/);
+  assert.match(red, /RSALv2 or SSPLv1 \(your choice\)/);
+  assert.match(red, /value="redis\/redis"/);
+  const es = readFileSync(new URL('elasticsearch-last-apache-version.html', dir), 'utf8');
+  assert.match(es, /SSPLv1 \+ Elastic License 2\.0 \(dual license, repository default\); x-pack\/: Elastic License 2\.0/);
+});
+
+test('build without env vars: no beacon, no key file, no placeholder left', () => {
+  const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
+  const env = { ...process.env }; delete env.CF_BEACON_TOKEN; delete env.INDEXNOW_KEY;
+  execFileSync('node', ['build.mjs', out], { env });
+  const html = readFileSync(join(out, 'index.html'), 'utf8');
+  assert.ok(!html.includes('cloudflareinsights') && !html.includes('<!--BEACON-->'));
+});

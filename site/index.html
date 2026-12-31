@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUSL Change Date Checker: which license did a version have on a date? | License As-Of</title>
+<meta name="description" content="Check which license a package version had on any date. Reads the LICENSE at the git tag and the release date, and computes the BUSL, FSL and FCL change date. Terraform version before license change, Vault, Sentry, Directus.">
+<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/">
+<style>
+  :root { color-scheme: light dark; --fg: #111; --bg: #fff; --mut: #555; --acc: #0a5; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #111; --mut: #aaa; --acc: #4d9; } }
+  body { font: 16px/1.55 system-ui, sans-serif; color: var(--fg); background: var(--bg); max-width: 46rem; margin: 0 auto; padding: 1.5rem; }
+  h1 { font-size: 1.7rem; line-height: 1.2; } p.lead { color: var(--mut); }
+  form { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; } form .full { grid-column: 1 / -1; }
+  label { display: grid; gap: .2rem; font-size: .9rem; }
+  input, button { font: inherit; padding: .5rem; border: 1px solid var(--mut); border-radius: 6px; background: var(--bg); color: var(--fg); }
+  button { background: var(--acc); color: #fff; border: 0; cursor: pointer; font-weight: 600; }
+  pre { background: rgba(127,127,127,.12); padding: 1rem; overflow-x: auto; border-radius: 6px; font-size: .85rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; } td, th { border-bottom: 1px solid rgba(127,127,127,.3); padding: .4rem; text-align: left; }
+  footer { margin-top: 3rem; color: var(--mut); font-size: .85rem; }
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"License As-Of","url":"https://license-as-of.jarbaslabs.dev/",
+ "applicationCategory":"DeveloperApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+ "description":"BUSL change date checker: which license a package version had on a given date, with the LICENSE text at the tag as proof.",
+ "publisher":{"@type":"Organization","name":"Jarbas Labs","url":"https://jarbaslabs.dev/"}}
+</script>
+</head>
+<body>
+<main>
+<h1>BUSL change date checker: which license did this version have on that date?</h1>
+<p class="lead">Registries often show the wrong license for old versions. Terraform 1.6.0 is listed as MPL-2.0 on deps.dev, but its LICENSE at the tag is BUSL 1.1 until 2027-10-04. This tool reads the license file at the git tag, takes the release date, and computes the Change Date the way the license says: the fixed date or the anniversary, whichever comes first.</p>
+
+<form id="f">
+  <label class="full">GitHub repository (owner/name)<input name="repo" required value="hashicorp/terraform" autocomplete="off"></label>
+  <label>Tag<input name="tag" required value="v1.6.0" autocomplete="off"></label>
+  <label>Date to check<input name="date" type="date" required></label>
+  <label class="full">License file path (optional, for subfolders such as apps/emqx_bridge_kafka/BSL.txt)<input name="path" autocomplete="off"></label>
+  <button class="full" type="submit">Check license on date</button>
+</form>
+<div id="out" aria-live="polite"></div>
+
+<h2>Precomputed answers</h2>
+<table>
+<thead><tr><th>Version</th><th>License at tag</th><th>Change Date</th><th>Becomes</th></tr></thead>
+<tbody>
+<tr><td>Terraform 1.6.0 (terraform version before license change: 1.5.7, MPL-2.0)</td><td>BUSL-1.1, 4 years</td><td>2027-10-04</td><td>MPL-2.0</td></tr>
+<tr><td>Vault 1.15.0</td><td>BUSL-1.1, 4 years</td><td>2027-09-22</td><td>MPL-2.0</td></tr>
+<tr><td>Directus 10.9.0</td><td>BUSL-1.1, 3 years</td><td>2027-02-06</td><td>GPL-3.0</td></tr>
+<tr><td>Sentry 23.7.1</td><td>BUSL-1.1, fixed date</td><td>2026-07-25 (already converted)</td><td>Apache-2.0</td></tr>
+<tr><td>EMQX 5.2.0 to 5.5.0 (Enterprise folders)</td><td>BUSL-1.1, fixed date</td><td>2027-02-01</td><td>Apache-2.0</td></tr>
+<tr><td>SurrealDB 1.0.0 to 1.5.0</td><td>BUSL-1.1, fixed date</td><td>2027-04-01</td><td>Apache-2.0</td></tr>
+</tbody>
+</table>
+<p>By version, with proof per tag: <a href="/terraform-last-mpl-version">Terraform last MPL version (1.5.7) and BUSL dates</a>, <a href="/vault-last-mpl-version">Vault last MPL version and BUSL dates</a>, <a href="/redis-last-bsd-version">Redis last BSD version (7.2) and license change</a> and <a href="/elasticsearch-last-apache-version">Elasticsearch last Apache 2.0 version (7.10.2)</a>.</p>
+
+<h2>API and MCP (free, no key)</h2>
+<p>JSON API: <code>GET /api/asof?repo=hashicorp/terraform&amp;tag=v1.6.0&amp;date=2026-12-30</code> (optional <code>path</code> for a license file in a subfolder). <a href="/openapi.json">OpenAPI</a>.</p>
+<p>Remote MCP server (streamable HTTP), one tool <code>license_as_of</code>:</p>
+<pre>{ "mcpServers": { "license-as-of": { "type": "http", "url": "https://license-as-of.jarbaslabs.dev/mcp" } } }</pre>
+<p>Claude Code: <code>claude mcp add --transport http license-as-of https://license-as-of.jarbaslabs.dev/mcp</code></p>
+
+<h2>How it works</h2>
+<p>Your browser fetches the license file from raw.githubusercontent.com at the tag and the release date from the GitHub API (no key, 60 lookups per hour per IP). Your query is not sent to us (the page only counts visits, without cookies). BUSL 1.1: the Change Date is the date in the parameters or the fourth anniversary of publication, whichever comes first. FSL and FCL: second anniversary.</p>
+<p>This is information, not legal advice. Always read the quoted text.</p>
+</main>
+<footer>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>.</footer>
+
+<script type="module">
+import { lookup } from './fetch.js';
+const f = document.getElementById('f'), out = document.getElementById('out');
+f.date.value = new Date().toISOString().slice(0, 10);
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  out.textContent = 'Checking...';
+  const d = Object.fromEntries(new FormData(f));
+  try {
+    const r = await lookup({ repo: d.repo.trim(), tag: d.tag.trim(), date: d.date, paths: d.path ? [d.path.trim()] : [] });
+    const p = document.createElement('p');
+    p.innerHTML = '<strong></strong>';
+    p.firstChild.textContent = `${r.repo}@${r.tag} on ${r.query_date}: ${r.license_on_date}` + (r.change_date ? ` (Change Date ${r.change_date}, then ${r.change_license}; rule: ${r.rule})` : '');
+    const pre = document.createElement('pre'); pre.textContent = JSON.stringify(r, null, 2);
+    out.replaceChildren(p, pre);
+  } catch (err) { out.textContent = 'Could not check: ' + err.message; }
+});
+</script>
+<!--BEACON-->
+</body>
+</html>

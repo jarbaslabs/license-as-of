@@ -1,0 +1,32 @@
+// Builds dist/ for the Worker: page + browser modules + robots, sitemap, llms.txt, openapi.json, 404.
+import { mkdirSync, rmSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { renderIntentPages } from './site/intent.mjs';
+const O = 'https://license-as-of.jarbaslabs.dev';
+// Optional: Cloudflare Web Analytics token and IndexNow key from the environment (empty = no beacon, no key file).
+const site = { webAnalyticsToken: process.env.CF_BEACON_TOKEN || '', indexNowKey: process.env.INDEXNOW_KEY || '' };
+if (site.webAnalyticsToken && !/^[0-9a-f]{32}$/.test(site.webAnalyticsToken)) throw new Error('bad CF_BEACON_TOKEN');
+const beacon = site.webAnalyticsToken ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${JSON.stringify({ token: site.webAnalyticsToken })}'></script>` : '';
+const out = process.argv[2] || 'dist';
+rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+const page = readFileSync('site/index.html', 'utf8');
+if (!page.includes('<!--BEACON-->')) throw new Error('missing <!--BEACON--> placeholder');
+writeFileSync(`${out}/index.html`, page.replace('<!--BEACON-->', beacon));
+// SEO intent pages (offline: data comes from site/intent-data.json, made by scripts/gen-intent.mjs)
+const style = page.match(/<style>[\s\S]*?<\/style>/)[0];
+const intent = renderIntentPages(JSON.parse(readFileSync('site/intent-data.json', 'utf8')), style, beacon);
+for (const p of intent) writeFileSync(`${out}/${p.slug}.html`, p.html);
+for (const f of ['asof.js', 'fetch.js']) copyFileSync(`src/${f}`, `${out}/${f}`);
+const today = new Date().toISOString().slice(0, 10);
+writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${O}/</loc><lastmod>${today}</lastmod></url>${intent.map((p) => `<url><loc>${p.url}</loc><lastmod>${today}</lastmod></url>`).join('')}</urlset>\n`);
+writeFileSync(`${out}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${O}/sitemap.xml\n`);
+writeFileSync(`${out}/llms.txt`, `# License As-Of\n\n> Which license did a GitHub repo have at a git tag on a given date, with proof. Computes BUSL-1.1, FSL and FCL Change Dates (fixed date or anniversary, whichever comes first). Free, no key. By Jarbas Labs.\n\n- [JSON API](${O}/api/asof?repo=hashicorp/terraform&tag=v1.6.0&date=2026-12-30): GET /api/asof?repo=owner/name&tag=TAG&date=YYYY-MM-DD[&path=LICENSE-path]\n- [OpenAPI](${O}/openapi.json)\n${intent.map((p) => `- [${p.slug}](${p.url})\n`).join('')}- [Remote MCP](${O}/mcp): streamable HTTP, tool license_as_of(repo, tag, date?, path?)\n\nLimit: 20 lookups per minute per IP (API calls and MCP tools/call together). Past it: HTTP 429 with Retry-After: 60; wait and retry.\n`);
+writeFileSync(`${out}/openapi.json`, JSON.stringify({ openapi: '3.1.0', info: { title: 'License As-Of', version: '0.2.0', description: 'Which license a repo had at a tag on a date (BUSL/FSL/FCL change dates). Information, not legal advice.' },
+  servers: [{ url: O }], paths: { '/api/asof': { get: { operationId: 'licenseAsOf', summary: 'License of repo@tag on a date',
+    parameters: [['repo', true, 'GitHub owner/name'], ['tag', true, 'git tag'], ['date', false, 'YYYY-MM-DD, default today'], ['path', false, 'license file path in a subfolder']].map(([name, required, description]) => ({ name, in: 'query', required, description, schema: { type: 'string' } })),
+    responses: { 200: { description: 'answer with evidence' }, 400: { description: 'bad input' }, 404: { description: 'license file or tag not found' }, 429: { description: 'over 20 lookups per minute per IP; retry after the Retry-After seconds' }, 503: { description: 'GitHub rate limit reached upstream; retry later' } } } } } }, null, 2));
+if (site.indexNowKey) {
+  if (!/^[0-9a-f]{32}$/.test(site.indexNowKey)) throw new Error('bad INDEXNOW_KEY');
+  writeFileSync(`${out}/${site.indexNowKey}.txt`, site.indexNowKey);
+}
+writeFileSync(`${out}/404.html`, `<!doctype html><meta charset="utf-8"><title>Not found | License As-Of</title><p>Not found. <a href="/">License As-Of</a></p>`);
+console.log('built', out);
