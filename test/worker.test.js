@@ -177,13 +177,13 @@ test('MCP warns that quoted license text is untrusted', async () => {
   assert.match(r.result.content[0].text, /untrusted text from the repository/);
 });
 
-test('limiter: denied attempts do not write storage (flooding over the cap costs no DO writes)', async () => {
-  const m = new Map(); let puts = 0;
-  const lim = new Limiter({ storage: { get: async (x) => m.get(x), put: async (x, v) => { puts++; m.set(x, v); } } });
+test('limiter: counts in memory, never touches DO storage (allowed or denied: no account-wide write quota burned)', async () => {
+  let ops = 0;
+  const lim = new Limiter({ storage: { get: async () => { ops++; }, put: async () => { ops++; } } });
   for (let i = 0; i < 20; i++) assert.ok((await (await lim.fetch(new Request('https://limiter/?n=1'))).json()).success);
-  assert.equal(puts, 20);
   for (let i = 0; i < 50; i++) assert.equal((await (await lim.fetch(new Request('https://limiter/?n=1'))).json()).success, false);
-  assert.equal(puts, 20);
+  assert.equal(ops, 0);
+  assert.equal(step({ start: 0, count: 20 }, 1, 60_001).success, true); // new window
 });
 
 test('commit date from the keyless Atom feed when api.github.com is rate limited', async () => {

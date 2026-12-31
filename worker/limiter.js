@@ -1,4 +1,4 @@
-// Per-IP lookup counter as a SQLite-backed Durable Object (free plan): one object per ipKey, fixed 60 s window.
+// Per-IP lookup counter as a Durable Object (free plan: SQLite class, storage unused): one object per ipKey, fixed 60 s window.
 // The Workers Rate Limiting binding proved permissive (counts per location, with delay), so this is the real cap.
 export const LIMIT = 20, WINDOW_MS = 60_000;
 
@@ -10,11 +10,13 @@ export function step(state, n, now, limit = LIMIT, windowMs = WINDOW_MS) {
 }
 
 export class Limiter {
-  constructor(ctx) { this.ctx = ctx; }
+  // Window kept in memory only: zero storage reads/writes, so an IP pool cannot burn the account-wide DO quota
+  // (free plan: 100k rows written/day shared by every product). An eviction (idle object, deploy) only resets the window.
+  constructor(ctx) { this.ctx = ctx; this.w = null; }
   async fetch(request) {
     const n = Math.min(Math.max(1, Number(new URL(request.url).searchParams.get('n')) || 1), 100);
-    const r = step(await this.ctx.storage.get('w'), n, Date.now());
-    if (r.success) await this.ctx.storage.put('w', r.state); // denied = no write (free plan: 100k rows written/day per account)
+    const r = step(this.w, n, Date.now());
+    if (r.success) this.w = r.state;
     return Response.json({ success: r.success });
   }
 }
