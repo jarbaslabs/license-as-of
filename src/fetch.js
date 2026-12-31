@@ -30,14 +30,140 @@ export async function readCapped(r, max = MAX_TEXT) {
   return new TextDecoder().decode(all);
 }
 
+/** Error with an HTTP status and extra JSON fields for the API answer (e.g. latest tags). */
+export class LookupError extends Error {
+  constructor(message, status, extra = {}) { super(message); this.status = status; this.extra = extra; }
+}
+
+/** Newest tags from github.com's public tags feed (keyless, outside the API quota; newest ~10, with dates).
+ * Returns null when the repo is missing (404) or in browsers (no CORS on github.com). */
+export async function fetchTagFeed(repo, f = fetch) {
+  if (typeof window !== 'undefined') return null;
+  const r = await f(`https://github.com/${repo}/tags.atom`, { headers: UA });
+  if (!r.ok) return r.status === 404 ? { missing: true, tags: [] } : null;
+  return { missing: false, tags: parseTagAtom(await readCapped(r, 64 * 1024)) };
+}
+export function parseTagAtom(xml) {
+  const out = [];
+  for (const e of String(xml).split('<entry>').slice(1, 21)) {
+    const t = /<title>([^<]{1,120})<\/title>/.exec(e), d = /<updated>(\d{4}-\d{2}-\d{2})T/.exec(e);
+    if (t && d) out.push({ tag: t[1].trim(), date: d[1] });
+  }
+  return out;
+}
+
+const example = (repo, tag) => `https://license-as-of.jarbaslabs.dev/api/asof?repo=${repo}&tag=${encodeURIComponent(tag)}`;
+
+/** Called only after the first license path misses (so the happy path spends nothing): does the tag exist?
+ * One keyless github.com call (commits/<tag>.atom); a second (tags.atom) only when the tag is missing. */
+export async function checkTag(repo, tag, f = fetch) {
+  if (typeof window !== 'undefined') return;
+  const r = await f(`https://github.com/${repo}/commits/${encodeURIComponent(tag)}.atom`, { headers: UA }).catch(() => null);
+  if (!r || r.status !== 404) return; // exists, or unknown: keep looking for the license file
+  const feed = await fetchTagFeed(repo, f).catch(() => null);
+  if (feed && feed.missing) throw new LookupError(`repo ${repo} not found on GitHub`, 404, { hint: 'repo must be an existing public GitHub owner/name, e.g. hashicorp/terraform' });
+  // Tag names from the feed are untrusted (they reach MCP text): keep only plain git tag names.
+  const latest = feed ? feed.tags.map((t) => t.tag).filter((t) => TAG_OK.test(t) && !t.includes('..')).slice(0, 5) : [];
+  throw new LookupError(`tag ${tag} not found in ${repo}`, 404, {
+    latest_tags: latest,
+    hint: 'send an existing tag, or omit tag and send date=YYYY-MM-DD to use the last release published on or before that date',
+    ...(latest.length ? { example: example(repo, latest[0]) } : {}),
+  });
+}
+
 /** First license file found at the tag. extraPaths go first (e.g. EMQX apps/emqx_bridge_kafka/BSL.txt). */
 export async function fetchLicenseAtTag(repo, tag, extraPaths = [], f = fetch) {
+  let checked = false;
   for (const path of [...extraPaths, ...LICENSE_PATHS]) {
     const url = rawUrl(repo, tag, path);
     const r = await f(url);
     if (r.ok) return { url, path, text: await readCapped(r) };
+    if (!checked) { checked = true; await checkTag(repo, tag, f); }
   }
-  throw new Error(`no license file found at ${repo}@${tag}`);
+  throw new LookupError(`no license file found at ${repo}@${tag}`, 404, { hint: 'the tag exists; if the license lives in a subfolder, send path=<file path>' });
+}
+
+const PRE = /[-.+_](rc|alpha|beta|pre|preview|dev|snapshot|nightly)[-.]?\d*/i;
+const TAG_OK = /^[A-Za-z0-9_.+\/-]{1,120}$/;
+// A release counts from published_at (when it became downloadable), not created_at: GitHub sets created_at from the
+// tagged commit, and Vault's ent-changelog-* releases even carry a created_at weeks after published_at (checked 31/12).
+const relDate = (r) => (typeof r.published_at === 'string' ? r.published_at : typeof r.created_at === 'string' ? r.created_at : '').slice(0, 10) || null;
+// Version-like tags (v1.2.3, 7.2.4, release-1.2): when a page has any, non-version releases (ent-changelog-1.15.8) are skipped.
+const VER = /^(v|release-|rel-)?\d+(\.\d+)+$/i;
+const verKey = (t) => (/\d+(\.\d+)*/.exec(t) || ['0'])[0].split('.').map(Number);
+const verCmp = (a, b) => { const x = verKey(a), y = verKey(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+
+/** Pick the release with the latest publish date (published_at) on or before date. Drafts, prereleases and
+ * -rc/-beta/... tags are skipped; if the list has version-like tags, only those count. Same day: the higher version
+ * wins (main line over a same-day backport such as Terraform 1.3.10 next to 1.4.7). */
+export function pickRelease(releases, date) {
+  const ok = (releases || []).filter((r) => r && !r.draft && !r.prerelease && typeof r.tag_name === 'string' && TAG_OK.test(r.tag_name) && !r.tag_name.includes('..') && !PRE.test(r.tag_name));
+  const pool = ok.some((r) => VER.test(r.tag_name)) ? ok.filter((r) => VER.test(r.tag_name)) : ok;
+  let best = null;
+  for (const r of pool) {
+    const d = relDate(r);
+    if (!d || d > date) continue;
+    if (!best || d > best.d || (d === best.d && verCmp(r.tag_name, best.r.tag_name) > 0)) best = { r, d };
+  }
+  return best && best.r;
+}
+
+/** Date-only query: which tag was the newest release on date? GitHub API: 1 call per page of 100 releases
+ * (newest first), at most maxPages (default 2: a busy repo like Vault reaches back ~3.5 years on page 1).
+ * Repos with no releases fall back to the keyless tags feed (newest ~10 tags only). */
+export async function resolveTag(repo, date, f = fetch, maxPages = 2) {
+  const api = `https://api.github.com/repos/${repo}/releases?per_page=100`;
+  let calls = 0, seen = 0, oldest = null;
+  for (let page = 1; page <= maxPages; page++) {
+    const r = await f(`${api}&page=${page}`, { headers: UA });
+    if (!(r.status === 200 && r.headers && r.headers.get && r.headers.get('x-lao-cache') === 'hit')) calls++; // page served from our cache (only ever a 200): no API call; upstream errors pass through with their own headers
+    if (r.status === 403 || r.status === 429) throw await quotaError(repo, date, r, f);
+    if (r.status === 404) throw new LookupError(`repo ${repo} not found on GitHub`, 404, { hint: 'repo must be an existing public GitHub owner/name, e.g. hashicorp/terraform' });
+    if (!r.ok) throw new LookupError(`could not list releases of ${repo} (HTTP ${r.status}); send tag instead`, 502);
+    const list = await r.json();
+    if (!Array.isArray(list)) break;
+    seen += list.length;
+    for (const x of list) { const d = relDate(x); if (d && (!oldest || d < oldest)) oldest = d; }
+    const hit = pickRelease(list, date);
+    // Newest first (GitHub sorts by created_at, close to published_at), so a later page cannot hold a newer match.
+    if (hit) return resolved(hit, `latest GitHub release (not draft or prerelease) published on or before ${date}`, calls, seen);
+    if (list.length < 100) break;
+  }
+  if (!seen) {
+    const feed = await fetchTagFeed(repo, f).catch(() => null);
+    const t = feed && feed.tags.filter((x) => x.date <= date && TAG_OK.test(x.tag) && !x.tag.includes('..') && !PRE.test(x.tag)).sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (t) return { tag: t.tag, how: `repo has no GitHub releases; newest tag (from the tags feed, newest ~10 only) dated on or before ${date}`, github_api_calls: calls, release: null };
+  }
+  throw new LookupError(`no release of ${repo} published on or before ${date} found${seen ? ` in the newest ${seen} releases` : ''}; send tag`, 400, {
+    hint: 'send tag=<git tag> (e.g. v1.6.0) with date', ...(oldest ? { oldest_release_seen: oldest } : {}) });
+}
+/** Seconds until GitHub's keyless quota resets (x-ratelimit-reset, epoch seconds), clamped to 60..3600; 600 if unknown. */
+export function retryAfter(r, now = Date.now()) {
+  const reset = Number(r && r.headers && r.headers.get && r.headers.get('x-ratelimit-reset'));
+  if (!Number.isFinite(reset) || reset <= 0) return 600;
+  return Math.min(3600, Math.max(60, Math.ceil(reset - now / 1000)));
+}
+/** Date-only query hit the shared API quota: say when to retry, and offer the tag query, which reads the license and
+ * commit date from keyless github.com sources and works without the API. Example tag from the keyless tags feed. */
+async function quotaError(repo, date, r, f) {
+  const feed = await fetchTagFeed(repo, f).catch(() => null);
+  const tags = feed ? feed.tags.filter((x) => TAG_OK.test(x.tag) && !x.tag.includes('..') && !PRE.test(x.tag)) : [];
+  // Same preference as pickRelease: version-like tags only when any (Vault's sdk/v0.26.0 is not a Vault release),
+  // same day -> higher version. Feed dates are commit dates, so this is a suggestion, not the date-only resolution.
+  const vers = tags.filter((x) => VER.test(x.tag));
+  const near = (vers.length ? vers : tags).filter((x) => x.date <= date)
+    .sort((a, b) => b.date.localeCompare(a.date) || verCmp(b.tag, a.tag))[0];
+  const secs = retryAfter(r);
+  return new LookupError(`GitHub API rate limit reached (HTTP ${r.status}): retry in ${secs} s, or send tag (tag lookups do not need the GitHub API)`, 503, {
+    retry_after_seconds: secs,
+    hint: 'send tag=<git tag> with date; tag lookups read the LICENSE and the commit date from keyless github.com sources. example uses the newest tag in the tags feed dated on or before date (commit date): check it is the release you mean',
+    ...(tags.length ? { latest_tags: tags.slice(0, 5).map((x) => x.tag) } : {}),
+    ...(near ? { example: `${example(repo, near.tag)}&date=${date}` } : {}),
+  });
+}
+function resolved(rel, how, calls, seen) {
+  return { tag: rel.tag_name, how, github_api_calls: calls, releases_seen: seen,
+    release: { published_at: rel.published_at, html_url: rel.html_url } };
 }
 
 /** Committer date of the tagged commit from github.com's public Atom feed (commits/<tag>.atom): keyless and outside
@@ -62,11 +188,11 @@ export function parseCommitAtom(xml) {
 /** Publish date of a tag: the EARLIEST of the GitHub release published_at and the tagged commit's committer date
  * (BUSL counts from first public distribution; e.g. Vault v1.15.0 release says 2023-09-26, commit 2023-09-22).
  * Commit date comes from the keyless Atom feed first; api.github.com/commits only if the feed fails. */
-export async function fetchTagDate(repo, tag, f = fetch) {
+export async function fetchTagDate(repo, tag, f = fetch, release = null) {
   const api = `https://api.github.com/repos/${repo}`;
   const found = [];
   const [rel, atom] = await Promise.all([
-    f(`${api}/releases/tags/${encodeURIComponent(tag)}`, { headers: UA }),
+    release ? Response.json(release) : f(`${api}/releases/tags/${encodeURIComponent(tag)}`, { headers: UA }),
     fetchCommitDateAtom(repo, tag, f).catch(() => null),
   ]);
   if (rel.ok) {
@@ -84,8 +210,8 @@ export async function fetchTagDate(repo, tag, f = fetch) {
       if (typeof d === 'string') found.push({ date: d.slice(0, 10), source: j.html_url, kind: 'commit' });
     }
   }
-  if (!found.length && (status === 403 || status === 429)) throw new Error(`GitHub API rate limit reached, try again later (HTTP ${status})`);
-  if (!found.length) throw new Error(`tag date not found for ${repo}@${tag} (HTTP ${status})`);
+  if (!found.length && (status === 403 || status === 429)) throw new LookupError(`GitHub API rate limit reached, try again later (HTTP ${status})`, 503);
+  if (!found.length) throw new LookupError(`tag date not found for ${repo}@${tag} (HTTP ${status})`, 404);
   return found.sort((a, b) => a.date.localeCompare(b.date))[0];
 }
 
@@ -95,9 +221,9 @@ export async function lookup({ repo, tag, date, published = null, paths = [] }, 
 }
 
 /** Network part only (does not depend on the date asked about, so it can be cached per repo/tag/path). */
-export async function fetchFacts({ repo, tag, published = null, paths = [] }, f = fetch) {
+export async function fetchFacts({ repo, tag, published = null, paths = [], release = null }, f = fetch) {
   const lic = await fetchLicenseAtTag(repo, tag, paths, f);
-  const pub = published ? { date: published, source: 'given', kind: 'given' } : await fetchTagDate(repo, tag, f);
+  const pub = published ? { date: published, source: 'given', kind: 'given' } : await fetchTagDate(repo, tag, f, release);
   return { repo, tag, lic: { url: lic.url, text: lic.text }, pub };
 }
 

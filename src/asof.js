@@ -116,7 +116,13 @@ export function parseLicense(text) {
   if (notice) return notice;
 
   const plain = detectPlain(head);
-  return { family: plain ? 'permanent' : 'unknown', spdx: plain, evidence: plain ? [head.split('\n').find((l) => l.trim()).trim()] : [] };
+  if (!plain) return { family: 'unknown', spdx: null, evidence: [] };
+  // Proof: the line that NAMES the license (e.g. "Mozilla Public License, version 2.0"), then the first line if different.
+  const first = head.split('\n').find((l) => l.trim()).trim();
+  const named = lineAt(head, plain.i);
+  const mitTitle = plain.id === 'MIT' ? (/^[ \t#*]*(?:the )?mit license\b.*$/im.exec(head) || [null])[0] : null;
+  const evidence = [...new Set([mitTitle && mitTitle.trim(), named, first].filter(Boolean))].map((l) => l.slice(0, 300));
+  return { family: 'permanent', spdx: plain.id, evidence };
 }
 
 // Names used inside multi-license notices -> SPDX id (LicenseRef- when the license is not on the SPDX list).
@@ -163,6 +169,11 @@ function detectNotice(h) {
   return out;
 }
 
+function lineAt(text, i) {
+  const a = text.lastIndexOf('\n', i - 1) + 1, b = text.indexOf('\n', i);
+  return text.slice(a, b < 0 ? undefined : b).trim() || null;
+}
+
 // The license whose title appears FIRST wins: MPL-2.0 and Apache texts mention the GNU licenses further down.
 function detectPlain(h) {
   const rules = [
@@ -183,7 +194,7 @@ function detectPlain(h) {
     const m = re.exec(h);
     if (m && (!best || m.index < best.i)) best = { i: m.index, id };
   }
-  return best ? best.id() : null;
+  return best ? { id: best.id(), i: best.i } : null;
 }
 
 /**

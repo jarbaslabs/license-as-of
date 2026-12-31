@@ -4,13 +4,16 @@ Which license did package X version Y have on date D, with proof. By Jarbas Labs
 
 Live: https://license-as-of.jarbaslabs.dev (free, no key)
 - JSON API: `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/terraform&tag=v1.6.0&date=2026-12-30`
-  ([OpenAPI](https://license-as-of.jarbaslabs.dev/openapi.json))
-- Remote MCP server (streamable HTTP): `https://license-as-of.jarbaslabs.dev/mcp`, tool `license_as_of(repo, tag, date?, path?)`.
+  ([OpenAPI](https://license-as-of.jarbaslabs.dev/openapi.json)). Tag optional with a date:
+  `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/vault&date=2023-09-01` (newest release on or before
+  the date, returned as `tag_resolved`).
+- Remote MCP server (streamable HTTP): `https://license-as-of.jarbaslabs.dev/mcp`, tool `license_as_of(repo, tag?, date?, path?)` (send tag, date or both).
   In the official MCP Registry as `dev.jarbaslabs.license-as-of/license-as-of`.
 - Answers: [Terraform last MPL version](https://license-as-of.jarbaslabs.dev/terraform-last-mpl-version),
   [Vault](https://license-as-of.jarbaslabs.dev/vault-last-mpl-version),
   [Redis last BSD version](https://license-as-of.jarbaslabs.dev/redis-last-bsd-version),
   [Elasticsearch last Apache version](https://license-as-of.jarbaslabs.dev/elasticsearch-last-apache-version).
+- AI Catalog: https://license-as-of.jarbaslabs.dev/.well-known/ai-catalog.json
 
 Limit: 20 lookups per minute per IP (HTTP 429 with Retry-After). Information, not legal advice.
 
@@ -39,6 +42,18 @@ Reads the license file at the git tag plus the tag's release date and computes t
 licenses/bsl.md, LICENSE-BSL, COPYING on raw.githubusercontent.com (no key, no API quota) and the date from the GitHub
 release (`published_at`, keyless API, 60/h per IP) or the tagged commit (public Atom feed
 `github.com/<repo>/commits/<tag>.atom`, no quota), whichever is earlier.
+
+GitHub calls per query (Worker, cache cold; cached a day after):
+- repo + tag: raw LICENSE (free) + 1 API call (release date) + Atom commit feed (free). 0 extra on the happy path.
+- repo + date, no tag (`resolveTag`): 1 API call per 100 releases, max 2; the release date is reused from the list, so
+  no release-by-tag call. Vault 2023-09-01 = 1 call, Terraform 2023-10-10 = 2. Repos without releases: keyless
+  `tags.atom` (newest ~10 tags). Nothing on or before the date in 200 releases: 400 asking for `tag`.
+  Release list pages are cached 12 h per repo (only 200s, only the fields used) and each resolution a day per
+  repo/date, so other dates of the same repo spend 0 calls (`tag_resolution.github_api_calls` counts only calls this
+  query made; `cached: true` when the resolution came from cache). Quota spent: 503 with `Retry-After` (from GitHub's
+  `x-ratelimit-reset`, 60-3600 s), `retry_after_seconds`, `latest_tags` and an `example` tag query (keyless feeds).
+- tag that does not exist: after the first LICENSE miss, `commits/<tag>.atom` (free) says 404, then `tags.atom` (free)
+  lists the latest 5 tags: 404 `tag X not found in R` with `latest_tags` and `example`. 0 API calls.
 
 ## Site and Worker
 `npm run build` writes `dist/`: the page with an in-browser lookup, the four intent pages, sitemap, robots, llms.txt,
