@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, mcp, validate, AI_CATALOG } from '../worker/index.js';
-import { pickRelease, parseTagAtom } from '../src/fetch.js';
+import { pickRelease, parseTagAtom, resolveTag } from '../src/fetch.js';
 import { parseLicense } from '../src/asof.js';
 import * as F from './fixtures.js';
 
@@ -310,4 +310,55 @@ test('bslPointer stays linear on hostile 4000-char notices (ReDoS)', async () =>
   for (const s of bad) assert.equal(bslPointer(s.slice(0, 4000)), null);
   assert.ok(Date.now() - t0 < 200, `took ${Date.now() - t0} ms`);
   assert.equal(bslPointer('Variously licensed. Code here is licensed under the BSL unless otherwise noted. Bye.'), 'Code here is licensed under the BSL unless otherwise noted.');
+});
+
+test('pickRelease: date-only picks the highest version, not a later backport of an old line (Terraform 2023-09-15)', () => {
+  const tf = [
+    { tag_name: 'v1.4.7', published_at: '2023-09-13T15:00:00Z', draft: false, prerelease: false },
+    { tag_name: 'v1.3.10', published_at: '2023-09-13T14:00:00Z', draft: false, prerelease: false },
+    { tag_name: 'v1.5.7', published_at: '2023-09-07T12:00:00Z', draft: false, prerelease: false },
+    { tag_name: 'v1.6.0-beta1', published_at: '2023-08-31T12:00:00Z', draft: false, prerelease: true },
+  ];
+  assert.equal(pickRelease(tf, '2023-09-15').tag_name, 'v1.5.7');
+  assert.equal(pickRelease.latest.tag_name, 'v1.4.7');
+  assert.equal(pickRelease(tf, '2023-09-08').tag_name, 'v1.5.7');
+  assert.equal(pickRelease.latest, null);
+  // no version-like tags: latest published, as before
+  const named = [{ tag_name: 'spring', published_at: '2024-03-01T00:00:00Z' }, { tag_name: 'winter', published_at: '2024-01-01T00:00:00Z' }];
+  assert.equal(pickRelease(named, '2024-06-01').tag_name, 'spring');
+  assert.equal(pickRelease.latest, null);
+});
+
+test('resolveTag: how + latest_published when a backport was published later', async () => {
+  const { resolveTag } = await import('../src/fetch.js');
+  const list = [
+    { tag_name: 'v1.4.7', published_at: '2023-09-13T15:00:00Z' },
+    { tag_name: 'v1.5.7', published_at: '2023-09-07T12:00:00Z' },
+  ];
+  const f = async () => new Response(JSON.stringify(list), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const r = await resolveTag('hashicorp/terraform', '2023-09-15', f);
+  assert.equal(r.tag, 'v1.5.7');
+  assert.equal(r.latest_published, 'v1.4.7');
+  assert.match(r.how, /highest version/);
+  assert.match(r.how, /v1\.4\.7/);
+});
+
+test('checkTag: bare version on a v-tagging repo suggests did_you_mean', async () => {
+  const { checkTag } = await import('../src/fetch.js');
+  const atom = '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry><id>tag:github.com,2008:Repository/1/v1.6.0</id><updated>2023-10-04T00:00:00Z</updated><link href="https://github.com/hashicorp/terraform/releases/tag/v1.6.0"/><title>v1.6.0</title></entry></feed>';
+  const f = async (u) => String(u).includes('/commits/') ? new Response('', { status: 404 }) : new Response(atom, { status: 200 });
+  const e = await checkTag('hashicorp/terraform', '1.6.0', f).catch((x) => x);
+  assert.equal(e.status, 404);
+  assert.equal(e.extra?.did_you_mean ?? e.details?.did_you_mean ?? e.info?.did_you_mean, 'v1.6.0');
+});
+
+test('resolveTag: highest version just past the 100-release page cut is read from page 2; page 2 failing keeps page 1 pick', async () => {
+  const r = (tag, d) => ({ tag_name: tag, published_at: `${d}T10:00:00Z`, created_at: `${d}T09:00:00Z`, draft: false, prerelease: false, html_url: `https://github.com/x/y/releases/tag/${tag}` });
+  const p1 = [...Array.from({ length: 99 }, (_, i) => r(`v1.6.${i}`, '2023-10-20')), r('v1.4.7', '2023-09-13')];
+  const p2 = [r('v1.5.7', '2023-09-07'), r('v1.5.6', '2023-08-23')];
+  const mk = (second) => async (u) => ({ status: /page=1$/.test(u) ? 200 : second, ok: true, headers: new Headers(), json: async () => (/page=1$/.test(u) ? p1 : p2) });
+  const a = await resolveTag('x/y', '2023-09-15', mk(200));
+  assert.equal(a.tag, 'v1.5.7'); assert.equal(a.latest_published, 'v1.4.7'); assert.equal(a.github_api_calls, 2);
+  const b = await resolveTag('x/y', '2023-09-15', mk(403));
+  assert.equal(b.tag, 'v1.4.7');
 });

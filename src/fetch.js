@@ -63,10 +63,13 @@ export async function checkTag(repo, tag, f = fetch) {
   const feed = await fetchTagFeed(repo, f).catch(() => null);
   if (feed && feed.missing) throw new LookupError(`repo ${repo} not found on GitHub`, 404, { hint: 'repo must be an existing public GitHub owner/name, e.g. hashicorp/terraform' });
   // Tag names from the feed are untrusted (they reach MCP text): keep only plain git tag names.
-  const latest = feed ? feed.tags.map((t) => t.tag).filter((t) => TAG_OK.test(t) && !t.includes('..')).slice(0, 5) : [];
-  throw new LookupError(`tag ${tag} not found in ${repo}`, 404, {
+  const latest = feed ? bySemver(feed.tags.map((t) => t.tag).filter((t) => TAG_OK.test(t) && !t.includes('..'))).slice(0, 5) : [];
+  // '1.6.0' for a repo tagging 'v1.6.0': suggest it (no extra call; the client resends).
+  const vTag = /^\d+(\.\d+)+$/.test(tag) && latest.some((t) => /^v\d/.test(t)) ? `v${tag}` : null;
+  throw new LookupError(`tag ${tag} not found in ${repo}${vTag ? `; did you mean ${vTag}?` : ''}`, 404, {
+    ...(vTag ? { did_you_mean: vTag, did_you_mean_example: example(repo, vTag) } : {}),
     latest_tags: latest,
-    hint: 'send an existing tag, or omit tag and send date=YYYY-MM-DD to use the last release published on or before that date',
+    hint: 'send an existing tag, or omit tag and send date=YYYY-MM-DD to use the highest-version release published on or before that date',
     ...(latest.length ? { example: example(repo, latest[0]) } : {}),
   });
 }
@@ -121,10 +124,11 @@ async function followPointer(repo, tag, found, f) {
 
 /** First license file found at the tag. extraPaths go first (e.g. EMQX apps/emqx_bridge_kafka/BSL.txt). */
 export async function fetchLicenseAtTag(repo, tag, extraPaths = [], f = fetch) {
-  let checked = false;
+  let checked = false, transient = 0;
   for (const path of [...extraPaths, ...LICENSE_PATHS]) {
     const url = rawUrl(repo, tag, path);
     const r = await f(url);
+    if (r.status === 429 || r.status >= 500) transient = r.status;
     if (r.ok) {
       const text = await readCapped(r);
       const target = symlinkTarget(path, text);
@@ -142,6 +146,8 @@ export async function fetchLicenseAtTag(repo, tag, extraPaths = [], f = fetch) {
     }
     if (!checked) { checked = true; await checkTag(repo, tag, f); }
   }
+  // A 429/5xx on any path means "not found" is not proven: 502, so it is not kept in the 10-min negative cache.
+  if (transient) throw new LookupError(`could not read the license files of ${repo}@${tag} (HTTP ${transient}); try again later`, 502);
   throw new LookupError(`no license file found at ${repo}@${tag}`, 404, { hint: 'the tag exists; if the license lives in a subfolder, send path=<file path>' });
 }
 
@@ -154,43 +160,77 @@ const relDate = (r) => (typeof r.published_at === 'string' ? r.published_at : ty
 const VER = /^(v|release-|rel-)?\d+(\.\d+)+$/i;
 const verKey = (t) => (/\d+(\.\d+)*/.exec(t) || ['0'])[0].split('.').map(Number);
 const verCmp = (a, b) => { const x = verKey(a), y = verKey(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+/** Tags for latest_tags: version-like ones first, highest version first (the feed is by date, so v1.16.7 could come
+ * before v1.17.0); other tags after them, in feed order. Prereleases sort just below their release. */
+export function bySemver(tags) {
+  const v = (t) => /\d+(\.\d+)+/.test(t);
+  const ver = tags.filter(v).map((t, i) => ({ t, i })).sort((a, b) => verCmp(b.t, a.t) || (PRE.test(a.t) - PRE.test(b.t)) || a.i - b.i).map((x) => x.t);
+  return [...ver, ...tags.filter((t) => !v(t))];
+}
 
-/** Pick the release with the latest publish date (published_at) on or before date. Drafts, prereleases and
- * -rc/-beta/... tags are skipped; if the list has version-like tags, only those count. Same day: the higher version
- * wins (main line over a same-day backport such as Terraform 1.3.10 next to 1.4.7). */
-export function pickRelease(releases, date) {
+/** Pick the release a date-only query means: among releases published on or before date (drafts, prereleases and
+ * -rc/-beta/... tags skipped; if the list has version-like tags, only those count), the HIGHEST version, so a late
+ * backport of an old line (Terraform v1.4.7 published 2023-09-13, after v1.5.7 on 2023-09-07) does not shadow the
+ * main line. Without version-like tags: the latest published (same day: higher version). pickRelease.latest holds
+ * the latest-published one when it differs, so the answer can say so. */
+export function pickReleaseInfo(releases, date) {
   const ok = (releases || []).filter((r) => r && !r.draft && !r.prerelease && typeof r.tag_name === 'string' && TAG_OK.test(r.tag_name) && !r.tag_name.includes('..') && !PRE.test(r.tag_name));
-  const pool = ok.some((r) => VER.test(r.tag_name)) ? ok.filter((r) => VER.test(r.tag_name)) : ok;
-  let best = null;
+  const vers = ok.some((r) => VER.test(r.tag_name));
+  const pool = vers ? ok.filter((r) => VER.test(r.tag_name)) : ok;
+  let best = null, high = null;
   for (const r of pool) {
     const d = relDate(r);
     if (!d || d > date) continue;
     if (!best || d > best.d || (d === best.d && verCmp(r.tag_name, best.r.tag_name) > 0)) best = { r, d };
+    if (!high || verCmp(r.tag_name, high.tag_name) > 0) high = r;
   }
-  return best && best.r;
+  if (!best) return { pick: null, latest: null, vers };
+  const pick = vers ? high : best.r;
+  return { pick, latest: pick === best.r ? null : best.r, vers };
+}
+/** pickRelease kept for callers/tests; .latest mirrors the last call (always reset, also when nothing matches). */
+export function pickRelease(releases, date) {
+  const { pick, latest } = pickReleaseInfo(releases, date);
+  pickRelease.latest = latest;
+  return pick;
 }
 
-/** Date-only query: which tag was the newest release on date? GitHub API: 1 call per page of 100 releases
+const daysBetween = (a, b) => Math.abs(Date.parse(b) - Date.parse(a)) / 864e5;
+/** Date-only query: which tag was the highest-version release on date? GitHub API: 1 call per page of 100 releases
  * (newest first), at most maxPages (default 2: a busy repo like Vault reaches back ~3.5 years on page 1).
  * Repos with no releases fall back to the keyless tags feed (newest ~10 tags only). */
 export async function resolveTag(repo, date, f = fetch, maxPages = 2) {
   const api = `https://api.github.com/repos/${repo}/releases?per_page=100`;
-  let calls = 0, seen = 0, oldest = null;
+  let calls = 0, seen = 0, oldest = null, all = [], done = null;
   for (let page = 1; page <= maxPages; page++) {
     const r = await f(`${api}&page=${page}`, { headers: UA });
     if (!(r.status === 200 && r.headers && r.headers.get && r.headers.get('x-lao-cache') === 'hit')) calls++; // page served from our cache (only ever a 200): no API call; upstream errors pass through with their own headers
+    if (done && r.status !== 200) return { ...done, partial: true }; // extra page past the cut failed: keep the answer we already have (not cached for a day)
     if (r.status === 403 || r.status === 429) throw await quotaError(repo, date, r, f);
     if (r.status === 404) throw new LookupError(`repo ${repo} not found on GitHub`, 404, { hint: 'repo must be an existing public GitHub owner/name, e.g. hashicorp/terraform' });
     if (!r.ok) throw new LookupError(`could not list releases of ${repo} (HTTP ${r.status}); send tag instead`, 502);
     const list = await r.json();
-    if (!Array.isArray(list)) break;
+    if (!Array.isArray(list)) { if (done) return { ...done, partial: true }; break; }
     seen += list.length;
-    for (const x of list) { const d = relDate(x); if (d && (!oldest || d < oldest)) oldest = d; }
-    const hit = pickRelease(list, date);
-    // Newest first (GitHub sorts by created_at, close to published_at), so a later page cannot hold a newer match.
-    if (hit) return resolved(hit, `latest GitHub release (not draft or prerelease) published on or before ${date}`, calls, seen);
+    all = all.concat(list);
+    let pageOldest = null;
+    for (const x of list) { const d = relDate(x); if (d && (!oldest || d < oldest)) oldest = d; if (d && (!pageOldest || d < pageOldest)) pageOldest = d; }
+    const { pick: hit, latest, vers } = pickReleaseInfo(all, date);
+    // Newest first (GitHub sorts by created_at, close to published_at): a later page holds older releases. But with
+    // version tags the highest version on date can sit just past the page cut (a main-line release a few weeks older
+    // than the old-line patches at the end of this page): if the pick is near the cut, read the next page too.
+    const nearCut = vers && hit && list.length === 100 && page < maxPages && pageOldest && relDate(hit) && daysBetween(pageOldest, relDate(hit)) <= 90;
+    if (hit) {
+      const how = latest
+        ? `highest version among GitHub releases (not draft or prerelease) published on or before ${date}; the latest one published by then was ${latest.tag_name} (${relDate(latest)}), a patch of an older line: send tag=${latest.tag_name} for that one`
+        : vers ? `latest GitHub release (not draft or prerelease) published on or before ${date}, also the highest version by then`
+          : `latest GitHub release (not draft or prerelease) published on or before ${date} (tags are not version numbers, so no version ordering)`;
+      done = { ...resolved(hit, how, calls, seen), ...(latest ? { latest_published: latest.tag_name } : {}) };
+      if (!nearCut) return done;
+    }
     if (list.length < 100) break;
   }
+  if (done) return done;
   if (!seen) {
     const feed = await fetchTagFeed(repo, f).catch(() => null);
     const t = feed && feed.tags.filter((x) => x.date <= date && TAG_OK.test(x.tag) && !x.tag.includes('..') && !PRE.test(x.tag)).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -219,7 +259,7 @@ async function quotaError(repo, date, r, f) {
   return new LookupError(`GitHub API rate limit reached (HTTP ${r.status}): retry in ${secs} s, or send tag (tag lookups do not need the GitHub API)`, 503, {
     retry_after_seconds: secs,
     hint: 'send tag=<git tag> with date; tag lookups read the LICENSE and the commit date from keyless github.com sources. example uses the newest tag in the tags feed dated on or before date (commit date): check it is the release you mean',
-    ...(tags.length ? { latest_tags: tags.slice(0, 5).map((x) => x.tag) } : {}),
+    ...(tags.length ? { latest_tags: bySemver(tags.map((x) => x.tag)).slice(0, 5) } : {}),
     ...(near ? { example: `${example(repo, near.tag)}&date=${date}` } : {}),
   });
 }
@@ -273,7 +313,7 @@ export async function fetchTagDate(repo, tag, f = fetch, release = null) {
     }
   }
   if (!found.length && (status === 403 || status === 429)) throw new LookupError(`GitHub API rate limit reached, try again later (HTTP ${status})`, 503);
-  if (!found.length) throw new LookupError(`tag date not found for ${repo}@${tag} (HTTP ${status})`, 404);
+  if (!found.length) throw new LookupError(`tag date not found for ${repo}@${tag} (HTTP ${status})`, status >= 500 ? 502 : 404);
   return found.sort((a, b) => a.date.localeCompare(b.date))[0];
 }
 

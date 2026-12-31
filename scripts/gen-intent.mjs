@@ -33,7 +33,7 @@ const PROJECTS = {
   packer: { repo: 'hashicorp/packer', tags: ['v1.10.0'], noLatest: true },
   boundary: { repo: 'hashicorp/boundary', tags: ['v0.14.0'], noLatest: true },
   // /cockroachdb-busl-change-date: GitHub has no releases for this repo, so the newest tag is listed by hand (tags.atom, 31/12)
-  cockroach: { repo: 'cockroachdb/cockroach', tags: ['v19.2.0', 'v20.1.0', 'v21.2.0', 'v22.1.0', 'v22.2.0', 'v23.1.0', 'v23.2.0', 'v23.2.15', 'v23.2.16', 'v24.1.0', 'v24.1.6', 'v24.1.7', 'v24.2.0', 'v24.3.0', 'v25.2.0', 'v26.2.15'], noLatest: true },
+  cockroach: { repo: 'cockroachdb/cockroach', tags: ['v19.2.0', 'v20.1.0', 'v21.2.0', 'v22.1.0', 'v22.2.0', 'v23.1.0', 'v23.1.28', 'v23.1.29', 'v23.2.0', 'v23.2.15', 'v23.2.16', 'v24.1.0', 'v24.1.6', 'v24.1.7', 'v24.2.0', 'v24.2.4', 'v24.2.5', 'v24.3.0', 'v25.2.0', 'v26.2.15'], noLatest: true },
   maxscale: { repo: 'mariadb-corporation/MaxScale', tags: ['maxscale-23.08.1', 'maxscale-24.02.8'], noLatest: true,
     // LICENSE.TXT at these tags is a git symlink (its raw text is just the target path), so read the target file
     tagPaths: { 'maxscale-23.08.1': ['LICENSE2308.TXT'], 'maxscale-24.02.8': ['licenses/LICENSE2402.TXT'] } },

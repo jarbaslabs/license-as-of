@@ -219,7 +219,7 @@ export function licenseAsOf({ text, published, date, source = null }) {
   if (p.family === 'permanent' || p.family === 'unknown') {
     const multi = p.licenses ? { licenses: p.licenses, choice: p.choice, notice: p.notice, ...(p.scope ? { scope: p.scope } : {}), ...(p.exceptions ? { exceptions: p.exceptions } : {}) } : {};
     return { ...base, license_on_date: p.spdx, spdx: p.spdx, change_date: null, change_license: null, rule: null,
-      converted: false, ...multi,
+      converted: false, converts: p.family === 'unknown' ? null : false, ...multi,
       note: p.family === 'unknown' ? 'license text not recognised; read it by hand'
         : p.choice ? `no time-based conversion; the notice offers a choice of ${p.licenses.length} licenses` : 'no time-based conversion' };
   }
@@ -257,6 +257,7 @@ export function licenseAsOf({ text, published, date, source = null }) {
     change_date_text: p.changeDateRaw || null,
     rule,
     converted,
+    converts: !!change,
     ...(note ? { note } : {}),
   };
 }

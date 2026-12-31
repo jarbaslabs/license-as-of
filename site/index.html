@@ -9,6 +9,7 @@
 <style>
   :root { color-scheme: light dark; --fg: #111; --bg: #fff; --mut: #555; --acc: #067a3e; --on-acc: #fff; }
   @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #111; --mut: #aaa; --acc: #4d9; --on-acc: #111; } }
+  code { overflow-wrap: anywhere; }
   body { font: 16px/1.55 system-ui, sans-serif; color: var(--fg); background: var(--bg); max-width: 46rem; margin: 0 auto; padding: 1.5rem; }
   h1 { font-size: 1.7rem; line-height: 1.2; } p.lead { color: var(--mut); }
   form { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; } form .full { grid-column: 1 / -1; }
@@ -19,7 +20,10 @@
   table { border-collapse: collapse; width: 100%; font-size: .9rem; } td, th { border-bottom: 1px solid rgba(127,127,127,.3); padding: .4rem; text-align: left; }
   .table-wrap { overflow-x: auto; } .table-wrap td, .table-wrap th { white-space: nowrap; }
   a { overflow-wrap: anywhere; }
+  blockquote { margin: .4rem 0; padding: .3rem .8rem; border-left: 3px solid var(--acc); overflow-wrap: anywhere; }
+  .mut { color: var(--mut); font-size: .9rem; } #result h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
   footer { margin-top: 3rem; color: var(--mut); font-size: .85rem; }
+.tags{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:0 .75rem}.tags a{display:inline-block;min-height:44px;padding:.6rem .4rem;box-sizing:border-box}
 </style>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"License As-Of","url":"https://license-as-of.jarbaslabs.dev/",
@@ -33,14 +37,15 @@
 <h1>Which license did this version have on that date?</h1>
 <p class="lead">Registries often show the wrong license for old versions. Terraform 1.6.0 is listed as MPL-2.0 on deps.dev, but its LICENSE at the tag is BUSL 1.1 until 2027-10-04. This tool reads the license file at the git tag, takes the release date, and computes the Change Date the way the license says: the fixed date or the anniversary, whichever comes first.</p>
 
-<form id="f">
+<form id="f" method="get" action="/check">
   <label class="full">GitHub repository (owner/name)<input name="repo" required value="hashicorp/terraform" autocomplete="off"></label>
-  <label>Tag<input name="tag" required value="v1.6.0" autocomplete="off"></label>
-  <label>Date to check<input name="date" type="date" required></label>
+  <label>Tag (optional)<input name="tag" value="v1.6.0" autocomplete="off"></label>
+  <label>Date to check (empty: today)<input name="date" type="date"></label>
   <label class="full">License file path (optional, for subfolders such as apps/emqx_bridge_kafka/BSL.txt)<input name="path" autocomplete="off"></label>
   <button class="full" type="submit">Check license on date</button>
 </form>
 <div id="out" aria-live="polite"></div>
+<p class="mut">Leave the tag empty to use the highest-version release published on or before the date. The answer page has its own address, so you can share it.</p>
 
 <h2>Precomputed answers</h2>
 <table>
@@ -58,35 +63,18 @@
 <p>By version, with proof per tag: <a href="/terraform-last-mpl-version">Terraform last MPL version (1.5.7) and BUSL dates</a>, <a href="/vault-last-mpl-version">Vault last MPL version and BUSL dates</a>, <a href="/redis-last-bsd-version">Redis last BSD version (7.2) and license change</a> and <a href="/elasticsearch-last-apache-version">Elasticsearch last Apache 2.0 version (7.10.2)</a>. CockroachDB, whose root LICENSE points to a BSL file: <a href="/cockroachdb-busl-change-date">CockroachDB BUSL Change Date by version, and the last Apache version</a>.</p>
 
 <h2>API and MCP (free, no key)</h2>
-<p>JSON API: <code>GET /api/asof?repo=hashicorp/terraform&amp;tag=v1.6.0&amp;date=2026-12-30</code> (optional <code>path</code> for a license file in a subfolder). No version at hand? Send only the date, <code>GET /api/asof?repo=hashicorp/vault&amp;date=2023-09-01</code>, and it uses the newest release published on or before that date (<code>tag_resolved</code> in the answer). <a href="/openapi.json">OpenAPI</a>.</p>
+<p>JSON API: <code>GET /api/asof?repo=hashicorp/terraform&amp;tag=v1.6.0&amp;date=2026-12-30</code> (optional <code>path</code> for a license file in a subfolder). No version at hand? Send only the date, <code>GET /api/asof?repo=hashicorp/vault&amp;date=2023-09-01</code>, and it uses the highest-version release published on or before that date (<code>tag_resolved</code> in the answer). <a href="/openapi.json">OpenAPI</a>.</p>
 <p>Remote MCP server (streamable HTTP), one tool <code>license_as_of</code>:</p>
 <pre>{ "mcpServers": { "license-as-of": { "type": "http", "url": "https://license-as-of.jarbaslabs.dev/mcp" } } }</pre>
 <p>Claude Code: <code>claude mcp add --transport http license-as-of https://license-as-of.jarbaslabs.dev/mcp</code></p>
 
 <h2>How it works</h2>
-<p>Your browser fetches the license file from raw.githubusercontent.com at the tag and the release date from the GitHub API (no key, 60 lookups per hour per IP). Your query is not sent to us (the page only counts visits, without cookies). BUSL 1.1: the Change Date is the date in the parameters or the fourth anniversary of publication, whichever comes first. FSL and FCL: second anniversary.</p>
+<p>Privacy. With JavaScript on, the check runs in your browser: it reads the license file and the release date straight from GitHub, and your query is not sent to us. Without JavaScript, or when you open a shared /check link, the query goes through our server, which reads the same files from GitHub and keeps only that public GitHub data in a cache for up to 1 day. We do not store who asked, and there are no cookies (the home page only counts visits). BUSL 1.1: the Change Date is the date in the parameters or the fourth anniversary of publication, whichever comes first. FSL and FCL: second anniversary.</p>
 <p>This is information, not legal advice. Always read the quoted text.</p>
 </main>
 <footer>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. MCP connector listed on <a href="https://glama.ai/mcp/connectors/dev.jarbaslabs.license-as-of/license-as-of">Glama</a>.</footer>
 
-<script type="module">
-import { lookup } from './fetch.js';
-const f = document.getElementById('f'), out = document.getElementById('out');
-f.date.value = new Date().toISOString().slice(0, 10);
-f.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  out.textContent = 'Checking...';
-  const d = Object.fromEntries(new FormData(f));
-  try {
-    const r = await lookup({ repo: d.repo.trim(), tag: d.tag.trim(), date: d.date, paths: d.path ? [d.path.trim()] : [] });
-    const p = document.createElement('p');
-    p.innerHTML = '<strong></strong>';
-    p.firstChild.textContent = `${r.repo}@${r.tag} on ${r.query_date}: ${r.license_on_date}` + (r.change_date ? ` (Change Date ${r.change_date}, then ${r.change_license}; rule: ${r.rule})` : '');
-    const pre = document.createElement('pre'); pre.textContent = JSON.stringify(r, null, 2);
-    out.replaceChildren(p, pre);
-  } catch (err) { out.textContent = 'Could not check: ' + err.message; }
-});
-</script>
+<script type="module" src="/home.js"></script>
 <!--BEACON-->
 </body>
 </html>

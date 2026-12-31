@@ -5,8 +5,10 @@ Which license did package X version Y have on date D, with proof. By Jarbas Labs
 Live: https://license-as-of.jarbaslabs.dev (free, no key)
 - JSON API: `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/terraform&tag=v1.6.0&date=2026-12-30`
   ([OpenAPI](https://license-as-of.jarbaslabs.dev/openapi.json)). Tag optional with a date:
-  `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/vault&date=2023-09-01` (newest release on or before
-  the date, returned as `tag_resolved`).
+  `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/vault&date=2023-09-01` (highest-version release
+  published on or before the date, returned as `tag_resolved`; `converts: false` = the license never converts).
+- No-JS form and shareable link: `https://license-as-of.jarbaslabs.dev/check?repo=hashicorp/terraform&tag=v1.6.0`
+  (rendered by the Worker, noindex). With JS the home page still looks up straight from your browser to GitHub.
 - Remote MCP server (streamable HTTP): `https://license-as-of.jarbaslabs.dev/mcp`, tool `license_as_of(repo, tag?, date?, path?)` (send tag, date or both; annotated read-only, idempotent, open-world).
   In the official MCP Registry as `dev.jarbaslabs.license-as-of/license-as-of`.
 - Answers: [BUSL Change Date checker](https://license-as-of.jarbaslabs.dev/busl-change-date-checker),
@@ -61,12 +63,14 @@ GitHub calls per query (Worker, cache cold; cached a day after):
   query made; `cached: true` when the resolution came from cache). Quota spent: 503 with `Retry-After` (from GitHub's
   `x-ratelimit-reset`, 60-3600 s), `retry_after_seconds`, `latest_tags` and an `example` tag query (keyless feeds).
 - tag that does not exist: after the first LICENSE miss, `commits/<tag>.atom` (free) says 404, then `tags.atom` (free)
-  lists the latest 5 tags: 404 `tag X not found in R` with `latest_tags` and `example`. 0 API calls.
+  lists the latest tags: 404 `tag X not found in R` with `latest_tags` (highest version first), `did_you_mean` when
+  only the `v` prefix is missing, and `example`. 0 API calls. 404s are cached 10 min (`cached: true`).
 
 ## Site and Worker
 `npm run build` writes `dist/`: the page with an in-browser lookup, the six intent pages, sitemap, robots, llms.txt,
 openapi.json and 404. Optional env: `CF_BEACON_TOKEN` (Cloudflare Web Analytics, cookieless) and `INDEXNOW_KEY`.
-`worker/index.js` serves `dist/` as assets plus `/api/asof` and `/mcp`; `worker/limiter.js` is the per-IP limit
+`worker/index.js` serves `dist/` as assets plus `/api/asof`, `/mcp` (tool with `outputSchema`) and `/check`
+(`worker/page.js`, the server-rendered form for browsers without JS; `src/home.js` is the in-browser lookup); `worker/limiter.js` is the per-IP limit
 (a Durable Object, 20 per minute).
 
 ## SEO intent pages
