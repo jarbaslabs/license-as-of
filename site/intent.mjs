@@ -2,6 +2,8 @@
 // Pure: no network. build.mjs calls renderIntentPages(data, style, beacon).
 export const O = 'https://license-as-of.jarbaslabs.dev';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// hrefs from intent-data.json: only GitHub URLs (a poisoned data file cannot inject javascript: or other hosts)
+export const hu = (s) => { if (!/^https:\/\/(github\.com|raw\.githubusercontent\.com)\/[^\s"'<>]+$/.test(String(s))) throw new Error(`intent-data.json: unexpected link ${String(s).slice(0, 80)}`); return esc(s); };
 const lw = (r) => String(r.licensedWork || '').split('. The Licensed Work')[0];
 const q = (s) => String(s || '').replace(/\.$/, '');
 const ver = (t) => t.replace(/^v/, '');
@@ -36,7 +38,7 @@ export const PAGES = [
       if (a.license !== 'MPL-2.0' || b.license !== 'BUSL-1.1') throw new Error('Terraform data no longer matches the H1'); },
     desc: (d) => `Terraform 1.5.7 is the last MPL 2.0 version; 1.6.0 and later are BUSL 1.1. Table of each Terraform version, its license and the date it turns MPL 2.0 (1.6.0 on ${row(d, 'terraform', 'v1.6.0').changeDate}), with the LICENSE file at each tag as proof.`,
     lead(d) { const a = row(d, 'terraform', 'v1.5.7'), b = row(d, 'terraform', 'v1.6.0');
-      return `<p class="lead">The LICENSE file at Terraform <a href="${esc(a.proof)}">v1.5.7</a> (released ${a.published}) is MPL 2.0. From <a href="${esc(b.proof)}">v1.6.0</a> (released ${b.published}) it is the Business Source License 1.1, and each BUSL version turns MPL 2.0 four years after its own release: 1.6.0 on ${b.changeDate}. No Terraform 1.6 or later version has converted yet (checked ${d.fetchedAt}).</p>`; },
+      return `<p class="lead">The LICENSE file at Terraform <a href="${hu(a.proof)}">v1.5.7</a> (released ${a.published}) is MPL 2.0. From <a href="${hu(b.proof)}">v1.6.0</a> (released ${b.published}) it is the Business Source License 1.1, and each BUSL version turns MPL 2.0 four years after its own release: 1.6.0 on ${b.changeDate}. No Terraform 1.6 or later version has converted yet (checked ${d.fetchedAt}).</p>`; },
     faq(d) { const a = row(d, 'terraform', 'v1.5.5'), b = row(d, 'terraform', 'v1.6.0'), c = row(d, 'terraform', 'v1.5.7'), o4 = row(d, 'terraform', 'v1.4.7'), o3 = row(d, 'terraform', 'v1.3.10'), l = d.projects.terraform.rows.find((x) => x.latest);
       return [
         ['What is the last MPL version of Terraform?', `Terraform 1.5.7 is the highest MPL version number. Its LICENSE file at the tag is MPL 2.0, and v1.5.7 is the last 1.5.x tag in the hashicorp/terraform repository. The next minor line, 1.6.0, ships under BUSL 1.1. By date, the older lines got MPL patches a few days later: 1.4.7 (released ${o4.published}) and 1.3.10 (released ${o3.published}) are also MPL 2.0.`],
@@ -52,7 +54,7 @@ export const PAGES = [
       if (a.license !== 'MPL-2.0' || b.license !== 'BUSL-1.1') throw new Error('Vault data no longer matches the page'); },
     desc: (d) => `Vault 1.14.8 and 1.13.12 are the last MPL 2.0 versions; 1.15.0, 1.14.9, 1.13.13 and later are BUSL 1.1. Table of each Vault version, its license and the date it turns MPL 2.0, with the LICENSE file at each tag as proof.`,
     lead(d) { const a = row(d, 'vault', 'v1.14.8'), b = row(d, 'vault', 'v1.14.9'), c = row(d, 'vault', 'v1.15.0');
-      return `<p class="lead">Vault moved to BUSL 1.1 with <a href="${esc(c.proof)}">1.15.0</a> (${c.published}), but the older 1.14 and 1.13 lines kept shipping MPL 2.0 patches for a while. The LICENSE file at <a href="${esc(a.proof)}">v1.14.8</a> (${a.published}) is MPL 2.0; at <a href="${esc(b.proof)}">v1.14.9</a> (${b.published}) it is BUSL 1.1 and covers "${esc(lw(b))}". So the last MPL Vault is 1.14.8 (1.13.12 on the 1.13 line). Each BUSL version turns MPL 2.0 four years after its own release: 1.15.0 on ${c.changeDate}, 1.14.9 on ${b.changeDate}.</p>`; },
+      return `<p class="lead">Vault moved to BUSL 1.1 with <a href="${hu(c.proof)}">1.15.0</a> (${c.published}), but the older 1.14 and 1.13 lines kept shipping MPL 2.0 patches for a while. The LICENSE file at <a href="${hu(a.proof)}">v1.14.8</a> (${a.published}) is MPL 2.0; at <a href="${hu(b.proof)}">v1.14.9</a> (${b.published}) it is BUSL 1.1 and covers "${esc(lw(b))}". So the last MPL Vault is 1.14.8 (1.13.12 on the 1.13 line). Each BUSL version turns MPL 2.0 four years after its own release: 1.15.0 on ${c.changeDate}, 1.14.9 on ${b.changeDate}.</p>`; },
     faq(d) { const a = row(d, 'vault', 'v1.14.8'), b = row(d, 'vault', 'v1.14.9'), c = row(d, 'vault', 'v1.15.0'), e = row(d, 'vault', 'v1.13.12'), f = row(d, 'vault', 'v1.13.13'), l = d.projects.vault.rows.find((x) => x.latest);
       return [
         ['What is the last MPL version of Vault?', `Vault 1.14.8, released ${a.published}. Its LICENSE file at the tag is MPL 2.0. On the 1.13 line it is 1.13.12 (${e.published}).`],
@@ -69,7 +71,7 @@ export const PAGES = [
         throw new Error('Redis data no longer matches the page'); },
     desc: (d) => `Redis 7.2.x is the last BSD 3-Clause line (7.2.0 to ${ver(sorted(d, 'redis').filter((r) => r.license === 'BSD-3-Clause').at(-1).tag)}). Redis 7.4.0 moved to a choice of RSALv2 or SSPLv1; Redis 8.0 added AGPLv3 as a third option. Table by tag with the license file at each tag as proof.`,
     lead(d) { const bsd = sorted(d, 'redis').filter((r) => r.license === 'BSD-3-Clause'), a = bsd.at(-1), b = row(d, 'redis', '7.4.0'), c = row(d, 'redis', '8.0.0');
-      return `<p class="lead">The license file at Redis <a href="${esc(a.proof)}">${ver(a.tag)}</a> (released ${a.published}) is BSD 3-Clause, like every 7.2.x tag in the table. From <a href="${esc(b.proof)}">7.4.0</a> (released ${b.published}) the LICENSE.txt says contributions are under "the user's choice of" RSALv2 or SSPLv1. From <a href="${esc(c.proof)}">8.0.0</a> (released ${c.published}) it is RSALv2, SSPLv1 or AGPLv3, your choice. So the last BSD Redis is the 7.2 line (checked ${d.fetchedAt}).</p>`; },
+      return `<p class="lead">The license file at Redis <a href="${hu(a.proof)}">${ver(a.tag)}</a> (released ${a.published}) is BSD 3-Clause, like every 7.2.x tag in the table. From <a href="${hu(b.proof)}">7.4.0</a> (released ${b.published}) the LICENSE.txt says contributions are under "the user's choice of" RSALv2 or SSPLv1. From <a href="${hu(c.proof)}">8.0.0</a> (released ${c.published}) it is RSALv2, SSPLv1 or AGPLv3, your choice. So the last BSD Redis is the 7.2 line (checked ${d.fetchedAt}).</p>`; },
     how: () => `<p>Redis 7.2 ships a COPYING file with the BSD 3-Clause text. Redis 7.4 and later ship LICENSE.txt, a notice followed by the full texts of the licenses you may choose from. This page reads the file found at each git tag and the release date from GitHub, the same way the tool above does. None of these licenses converts over time, so the license you have is the one in the file at your tag.</p>`,
     faq(d) { const rs = sorted(d, 'redis'), bsd = rs.filter((r) => r.license === 'BSD-3-Clause'), a = bsd.at(-1), b = row(d, 'redis', '7.4.0'), c = row(d, 'redis', '8.0.0'), l = rs.find((x) => x.latest);
       const late = bsd.filter((r) => r.published > b.published);
@@ -87,7 +89,7 @@ export const PAGES = [
       if (a.license !== 'Apache-2.0' || b.license !== 'SSPL-1.0 OR Elastic-2.0' || !has(c, 'AGPL-3.0-only')) throw new Error('Elasticsearch data no longer matches the page'); },
     desc: (d) => `Elasticsearch 7.10.2 is the last version whose repository default is Apache 2.0; 7.11.0 moved to SSPL or Elastic License 2.0, and 8.16.0 added AGPLv3. Table by tag with the root LICENSE.txt at each tag as proof.`,
     lead(d) { const a = row(d, 'elasticsearch', 'v7.10.2'), b = row(d, 'elasticsearch', 'v7.11.0'), c = row(d, 'elasticsearch', 'v8.16.0');
-      return `<p class="lead">The root LICENSE.txt at Elasticsearch <a href="${esc(a.proof)}">v7.10.2</a> (released ${a.published}) says the default license throughout the repository is Apache License 2.0, with Elastic Licensed code only in the x-pack directory. At <a href="${esc(b.proof)}">v7.11.0</a> (released ${b.published}) the default is a dual license under SSPL v1 and the Elastic License 2.0. At <a href="${esc(c.proof)}">v8.16.0</a> (released ${c.published}) it is a triple license: AGPLv3 only, SSPL v1 and Elastic License 2.0. So the last Apache 2.0 Elasticsearch by version number is 7.10.2 (checked ${d.fetchedAt}).</p>`; },
+      return `<p class="lead">The root LICENSE.txt at Elasticsearch <a href="${hu(a.proof)}">v7.10.2</a> (released ${a.published}) says the default license throughout the repository is Apache License 2.0, with Elastic Licensed code only in the x-pack directory. At <a href="${hu(b.proof)}">v7.11.0</a> (released ${b.published}) the default is a dual license under SSPL v1 and the Elastic License 2.0. At <a href="${hu(c.proof)}">v8.16.0</a> (released ${c.published}) it is a triple license: AGPLv3 only, SSPL v1 and Elastic License 2.0. So the last Apache 2.0 Elasticsearch by version number is 7.10.2 (checked ${d.fetchedAt}).</p>`; },
     how: () => `<p>Elasticsearch does not ship one license text at the root: LICENSE.txt is a short notice that names a default license for the repository, says files whose header names another license differ, and says which folder holds code under the Elastic License only. The table shows exactly that notice. The license of a single file is in its header, and binaries built from the repository may differ. None of these licenses converts over time.</p>`,
     faq(d) { const rs = sorted(d, 'elasticsearch'), a = row(d, 'elasticsearch', 'v7.10.2'), b = row(d, 'elasticsearch', 'v7.11.0'), c = row(d, 'elasticsearch', 'v8.16.0'), l = rs.find((x) => x.latest);
       const lateApache = rs.filter((r) => r.license === 'Apache-2.0' && r.published > b.published);
@@ -99,7 +101,47 @@ export const PAGES = [
         ['When did Elasticsearch add AGPL?', `8.16.0, released ${c.published}: "${q(c.quotes[0])}".${lateDual.length ? ` Patches on older lines released after it still say SSPL or Elastic License 2.0 only: ${list(lateDual)}.` : ''}${l ? ` The latest release, ${l.tag}, says: ${label(l)}.` : ''}`],
         ['Is OpenSearch the same thing?', 'No. OpenSearch is a separate project with its own repository and license file. This page only reads the elastic/elasticsearch repository: check OpenSearch tags with the tool above (repository opensearch-project/OpenSearch). It is information, not legal advice.'],
       ]; } },
+  { slug: 'busl-change-date-checker', key: 'terraform', name: 'BUSL', tag: 'v1.6.0',
+    h1: 'BUSL Change Date checker: when does a Business Source License version convert?',
+    title: 'BUSL Change Date checker: when does a Business Source License version convert?',
+    check(d) { for (const [k, t] of BUSL_ROWS) { const r = row(d, k, t); if (r.license !== 'BUSL-1.1' || !r.changeDate) throw new Error(`${k} ${t} is not a BUSL row with a Change Date`); }
+      if (row(d, 'maxscale', 'maxscale-24.02.8').rule !== 'fixed' || row(d, 'terraform', 'v1.6.0').rule !== 'relative') throw new Error('BUSL examples no longer match the page'); },
+    desc: (d) => `Check when a Business Source License (BUSL 1.1) version converts: the Change Date and Change License read from the LICENSE file at the git tag, for any GitHub repository. Terraform 1.6.0 turns MPL 2.0 on ${row(d, 'terraform', 'v1.6.0').changeDate}; table of popular BUSL releases with proof.`,
+    lead(d) { const v = row(d, 'terraform', 'v1.6.0'), m = row(d, 'maxscale', 'maxscale-24.02.8');
+      return `<p class="lead">Each BUSL 1.1 version converts to its Change License on its own date: the Change Date written in the LICENSE file at that version, or the fourth anniversary of that version's first public release, whichever comes first. Terraform <a href="${hu(v.proof)}">1.6.0</a> (released ${esc(v.published)}) says "${esc(q(v.changeDateText))}", so it turns ${esc(cl(v))} on ${esc(v.changeDate)}. Some LICENSE files name a fixed date instead (see the table). Enter any repository and tag below to read its LICENSE.</p>`; },
+    appName: 'License As-Of: BUSL Change Date checker', button: 'Check the Change Date',
+    tableTitle: 'Change Dates of popular BUSL releases',
+    table: (d) => bt(d),
+    how: () => `<p>The Business Source License 1.1 text puts the rule in its terms: "Effective on the Change Date, or the fourth anniversary of the first publicly available distribution of a specific version of the Licensed Work under this License, whichever comes first, the Licensor hereby grants you rights under the terms of the Change License". It also says the license "applies separately for each version" and that "the Change Date may vary for each version". The Change License must be GPL 2.0 or later, or a license compatible with it. Source: <a href="https://mariadb.com/bsl11/">the BUSL 1.1 text at mariadb.com/bsl11</a> and <a href="https://mariadb.com/bsl-faq-adopting/">MariaDB's BSL adoption FAQ</a>; the SPDX identifier is <a href="https://spdx.org/licenses/BUSL-1.1.html">BUSL-1.1</a>.</p>
+<p>So two things decide the date: what the Change Date line in your version's LICENSE says (a fixed date, or a period such as "Four years from the date the Licensed Work is published"), and when that version was first released. This tool reads the LICENSE at the git tag and takes the release date as the earliest of the GitHub release and the tagged commit, then applies whichever comes first.</p>`,
+    extra: () => `<h2>Use it from code or an AI agent</h2>
+<p>The same check is a free JSON API with no key: <a href="/api/asof?repo=hashicorp/terraform&amp;tag=v1.6.0&amp;date=2026-12-31">/api/asof?repo=hashicorp/terraform&amp;tag=v1.6.0&amp;date=2026-12-31</a> (<a href="/openapi.json">OpenAPI</a>). AI agents can add the remote MCP server at <code>${O}/mcp</code> (tool <code>license_as_of</code>). Details for agents: <a href="/llms.txt">llms.txt</a>. Limit: 20 lookups per minute per IP.</p>`,
+    faq(d) { const v = row(d, 'vault', 'v1.15.0'), t = row(d, 'terraform', 'v1.6.0'), m = row(d, 'maxscale', 'maxscale-24.02.8'), m2 = row(d, 'maxscale', 'maxscale-23.08.1');
+      return [
+        ['What is a BUSL Change Date?', `It is the date, set in the LICENSE file of each BUSL 1.1 version, on which that version switches to its Change License. The license text also caps it: the switch happens on the Change Date or on the fourth anniversary of that version's first public release, whichever comes first.`],
+        ['Does a whole project convert on one date?', `No. The BUSL 1.1 text says the license applies separately to each version. Terraform 1.6.0 (released ${t.published}) turns ${cl(t)} on ${t.changeDate}; later Terraform versions convert later, each from its own release date.`],
+        ['What if the LICENSE names a fixed date?', `Then that date counts, unless the fourth anniversary of the version's release comes first. MaxScale 24.02.8 was released ${m.published} and its LICENSE says Change Date ${m.changeDate}, so that is the date. MaxScale 23.08.1 (released ${m2.published}) names ${m2.changeDate}.`],
+        ['What does the Change License mean?', `It is the license the version is under after the Change Date. HashiCorp projects in the table name ${cl(v)}; MariaDB MaxScale names ${cl(m)}. The BUSL 1.1 text requires GPL 2.0 or later, or a license compatible with it.`],
+        ['Can I check a project that is not in the table?', 'Yes. Enter any public GitHub repository and git tag in the form above, or call /api/asof. If the license file is not at the repository root, the API takes path= with its location (the form reads the root only). The answer quotes the LICENSE lines it used. This page is information, not legal advice.'],
+      ]; } },
 ];
+
+// Rows of the BUSL table: [project key in intent-data.json, tag]
+const BUSL_ROWS = [['terraform', 'v1.6.0'], ['vault', 'v1.15.0'], ['consul', 'v1.17.0'], ['consul', 'v1.20.0'], ['nomad', 'v1.7.0'], ['nomad', 'v1.9.0'],
+  ['packer', 'v1.10.0'], ['boundary', 'v0.14.0'], ['maxscale', 'maxscale-23.08.1'], ['maxscale', 'maxscale-24.02.8']];
+const PROJ = { terraform: 'Terraform', vault: 'Vault', consul: 'Consul', nomad: 'Nomad', packer: 'Packer', boundary: 'Boundary', maxscale: 'MariaDB MaxScale' };
+// Short name of the Change License as written in the LICENSE
+export const cl = (r) => /General Public License/i.test(r.changeLicense || '') && /2 or later|2\.0 or later|2 or any later/i.test(r.changeLicense) ? 'GPL 2.0 or later' : r.changeLicense === 'MPL-2.0' ? 'MPL 2.0' : String(r.changeLicense || '');
+function bt(d) {
+  return `<div class="table-wrap"><table>
+<caption>Read from the LICENSE file at each tag on ${esc(d.fetchedAt)}. Release date = earliest of the GitHub release and the tagged commit.</caption>
+<thead><tr><th scope="col">Project</th><th scope="col">Version</th><th scope="col">Released</th><th scope="col">Change Date</th><th scope="col">Why that date</th><th scope="col">Change License</th><th scope="col">Proof</th></tr></thead>
+<tbody>
+${BUSL_ROWS.map(([k, t]) => { const r = row(d, k, t);
+    return `<tr><td>${esc(PROJ[k])}</td><td>${esc(ver(t.replace(/^maxscale-/, '')))}</td><td><a href="${hu(r.publishedSource)}">${esc(r.published)}</a></td><td>${esc(r.changeDate)}${r.licenseOnFetchDate === r.changeLicense ? ' (converted)' : ''}</td><td>${r.rule === 'fixed' ? 'fixed date in LICENSE' : r.rule === 'whichever-first' ? '4th anniversary came first' : '4 years after release'}</td><td>${esc(cl(r))}</td><td><a class="proof" href="${hu(r.proof)}">LICENSE</a></td></tr>`; }).join('\n')}
+</tbody>
+</table></div>`;
+}
 
 function table(d, key, mode) {
   const rows = sorted(d, key), plain = mode === 'plain';
@@ -107,16 +149,25 @@ function table(d, key, mode) {
 <caption>Read from the license file at each tag on ${d.fetchedAt}. Release date = earliest of the GitHub release and the tagged commit.</caption>
 <thead><tr><th scope="col">Version</th><th scope="col">Released</th><th scope="col">License at tag</th>${plain ? '' : '<th scope="col">Turns MPL 2.0 on</th>'}<th scope="col">Proof</th></tr></thead>
 <tbody>
-${rows.map((r) => `<tr><td>${esc(ver(r.tag))}${r.latest ? ' (latest)' : ''}</td><td><a href="${esc(r.publishedSource)}">${r.published}</a></td><td>${esc(plain ? label(r) : r.license)}</td>${plain ? '' : `<td>${r.changeDate ? `${r.changeDate}${r.licenseOnFetchDate === r.changeLicense ? ' (converted)' : ''}` : 'already MPL 2.0'}</td>`}<td><a class="proof" href="${esc(r.proof)}">${esc(r.proof.split('/').pop())} at ${esc(r.tag)}</a></td></tr>`).join('\n')}
+${rows.map((r) => `<tr><td>${esc(ver(r.tag))}${r.latest ? ' (latest)' : ''}</td><td><a href="${hu(r.publishedSource)}">${r.published}</a></td><td>${esc(plain ? label(r) : r.license)}</td>${plain ? '' : `<td>${r.changeDate ? `${r.changeDate}${r.licenseOnFetchDate === r.changeLicense ? ' (converted)' : ''}` : 'already MPL 2.0'}</td>`}<td><a class="proof" href="${hu(r.proof)}">${esc(r.proof.split('/').pop())} at ${esc(r.tag)}</a></td></tr>`).join('\n')}
 </tbody>
 </table>${d.projects[key].missing.length ? `\n<p>Not shown (could not be read): ${d.projects[key].missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Dates are printed unescaped in many templates: refuse anything that is not YYYY-MM-DD.
+function checkDates(d) {
+  if (!DATE.test(String(d.fetchedAt))) throw new Error('intent-data.json: bad fetchedAt');
+  for (const [k, p] of Object.entries(d.projects)) for (const r of p.rows)
+    if (!DATE.test(String(r.published)) || (r.changeDate != null && !DATE.test(String(r.changeDate)))) throw new Error(`intent-data.json: bad date in ${k} ${r.tag}`);
+}
+
 export function renderIntentPages(d, style, beacon) {
+  checkDates(d);
   return PAGES.map((p) => {
     p.check(d);
     const url = `${O}/${p.slug}`, others = PAGES.filter((x) => x !== p), faq = p.faq(d), repo = d.projects[p.key].repo;
-    const ld = [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: `License As-Of: ${p.name} license by version`, url,
+    const ld = [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: p.appName || `License As-Of: ${p.name} license by version`, url,
       applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       description: p.desc(d), publisher: { '@type': 'Organization', name: 'Jarbas Labs', url: 'https://jarbaslabs.dev/' } },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
@@ -140,20 +191,20 @@ ${p.lead(d)}
   <label class="full">GitHub repository (owner/name)<input name="repo" required value="${esc(repo)}" autocomplete="off"></label>
   <label>Tag<input name="tag" required value="${esc(p.tag)}" autocomplete="off"></label>
   <label>Date to check<input name="date" type="date" required></label>
-  <button class="full" type="submit">Check ${esc(p.name)} license on date</button>
+  <button class="full" type="submit">${esc(p.button || `Check ${p.name} license on date`)}</button>
 </form>
 <div id="out" aria-live="polite"></div>
 
-<h2>${esc(p.name)} license ${p.mode === 'plain' ? '' : 'and MPL 2.0 date '}by version</h2>
-${table(d, p.key, p.mode)}
+<h2>${esc(p.tableTitle || `${p.name} license ${p.mode === 'plain' ? '' : 'and MPL 2.0 date '}by version`)}</h2>
+${p.table ? p.table(d) : table(d, p.key, p.mode)}
 
 <h2>How the date is worked out</h2>
 ${p.how ? p.how(d) : `<p>Each BUSL 1.1 LICENSE in ${esc(p.name)} sets the Change Date as "Four years from the date the Licensed Work is published" and the Change License as MPL 2.0. So every version converts on the fourth anniversary of its own release, not on one date for the whole project. This page reads the LICENSE file at the git tag and the release date from GitHub, the same way the tool above does. Pick any other tag in the form to check it.</p>`}
 
-<h2>FAQ</h2>
+${p.extra ? p.extra(d) + '\n\n' : ''}<h2>FAQ</h2>
 ${faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join('\n')}
 
-<p>Also: ${others.map((x) => `<a href="/${x.slug}">${esc(x.h1)}</a>`).join('; ')}. All projects: <a href="/">BUSL change date checker</a>.</p>
+<p>Also: ${others.map((x) => `<a href="/${x.slug}">${esc(x.h1)}</a>`).join('; ')}. Check any repository: <a href="/">License As-Of</a>.</p>
 <p>This is information, not legal advice. Always read the quoted LICENSE text.</p>
 </main>
 <footer>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Data checked ${d.fetchedAt}.</footer>

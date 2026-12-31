@@ -4,7 +4,7 @@
 // the github.com Atom feed, which needs no key and keeps working when the API quota is spent.
 import { licenseAsOf } from './asof.js';
 
-export const LICENSE_PATHS = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'license.md', 'licenses/bsl.md', 'LICENSE-BSL', 'COPYING'];
+export const LICENSE_PATHS = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENSE.TXT', 'license', 'license.md', 'licenses/bsl.md', 'LICENSE-BSL', 'COPYING'];
 // Browsers set their own User-Agent; Node/Workers need one (some APIs refuse requests without it).
 const UA = typeof window === 'undefined' ? { 'User-Agent': 'license-as-of (Jarbas Labs)' } : {};
 
@@ -71,13 +71,43 @@ export async function checkTag(repo, tag, f = fetch) {
   });
 }
 
+const SEG = /^[A-Za-z0-9_+-][A-Za-z0-9_.+-]{0,99}$/;
+/** If text is a git symlink body (one relative path, nothing else), the target resolved against path's folder;
+ * else null. Repo content is untrusted: only plain segments, no absolute paths, no climbing above the repo root. */
+export function symlinkTarget(path, text) {
+  const t = String(text).trim();
+  if (t.length > 200 || !/^[A-Za-z0-9_.\/+-]+$/.test(t) || t.startsWith('/')) return null;
+  const out = path.split('/').slice(0, -1);
+  for (const seg of t.split('/')) {
+    if (seg === '.' || seg === '') continue;
+    if (seg === '..') { if (!out.length) return null; out.pop(); continue; }
+    if (!SEG.test(seg)) return null;
+    out.push(seg);
+  }
+  return out.length ? out.join('/') : null;
+}
+
 /** First license file found at the tag. extraPaths go first (e.g. EMQX apps/emqx_bridge_kafka/BSL.txt). */
 export async function fetchLicenseAtTag(repo, tag, extraPaths = [], f = fetch) {
   let checked = false;
   for (const path of [...extraPaths, ...LICENSE_PATHS]) {
     const url = rawUrl(repo, tag, path);
     const r = await f(url);
-    if (r.ok) return { url, path, text: await readCapped(r) };
+    if (r.ok) {
+      const text = await readCapped(r);
+      const target = symlinkTarget(path, text);
+      if (!target) return { url, path, text };
+      // A git symlink comes out of raw.githubusercontent.com as its target path (MaxScale LICENSE.TXT ->
+      // licenses/LICENSE2402.TXT, checked 31/12). Follow it once; a link to another link is not followed.
+      const turl = rawUrl(repo, tag, target);
+      const t = await f(turl);
+      if (t.ok) {
+        const ttext = await readCapped(t);
+        if (!symlinkTarget(target, ttext)) return { url: turl, path: target, text: ttext, symlink: path };
+      }
+      // Target missing (or a link again): it was not a symlink after all (a LICENSE whose whole text is 'MIT').
+      return { url, path, text };
+    }
     if (!checked) { checked = true; await checkTag(repo, tag, f); }
   }
   throw new LookupError(`no license file found at ${repo}@${tag}`, 404, { hint: 'the tag exists; if the license lives in a subfolder, send path=<file path>' });

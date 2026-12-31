@@ -7,9 +7,10 @@ Live: https://license-as-of.jarbaslabs.dev (free, no key)
   ([OpenAPI](https://license-as-of.jarbaslabs.dev/openapi.json)). Tag optional with a date:
   `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/vault&date=2023-09-01` (newest release on or before
   the date, returned as `tag_resolved`).
-- Remote MCP server (streamable HTTP): `https://license-as-of.jarbaslabs.dev/mcp`, tool `license_as_of(repo, tag?, date?, path?)` (send tag, date or both).
+- Remote MCP server (streamable HTTP): `https://license-as-of.jarbaslabs.dev/mcp`, tool `license_as_of(repo, tag?, date?, path?)` (send tag, date or both; annotated read-only, idempotent, open-world).
   In the official MCP Registry as `dev.jarbaslabs.license-as-of/license-as-of`.
-- Answers: [Terraform last MPL version](https://license-as-of.jarbaslabs.dev/terraform-last-mpl-version),
+- Answers: [BUSL Change Date checker](https://license-as-of.jarbaslabs.dev/busl-change-date-checker),
+  [Terraform last MPL version](https://license-as-of.jarbaslabs.dev/terraform-last-mpl-version),
   [Vault](https://license-as-of.jarbaslabs.dev/vault-last-mpl-version),
   [Redis last BSD version](https://license-as-of.jarbaslabs.dev/redis-last-bsd-version),
   [Elasticsearch last Apache version](https://license-as-of.jarbaslabs.dev/elasticsearch-last-apache-version).
@@ -38,8 +39,9 @@ Reads the license file at the git tag plus the tag's release date and computes t
     licenseAsOf({ text, published: '2023-10-04', date: '2026-12-30', source: url })
     // { license_on_date, spdx, source_license, change_date, change_license, rule: 'fixed'|'relative'|'whichever-first', converted, evidence }
 
-`src/fetch.js` (network): `lookup({ repo, tag, date, paths })` tries LICENSE, LICENSE.md, LICENSE.txt, license, license.md,
-licenses/bsl.md, LICENSE-BSL, COPYING on raw.githubusercontent.com (no key, no API quota) and the date from the GitHub
+`src/fetch.js` (network): `lookup({ repo, tag, date, paths })` tries the license file names in `LICENSE_PATHS` (LICENSE, LICENSE.md, LICENSE.txt,
+LICENSE.TXT, COPYING, ...) on raw.githubusercontent.com (no key, no API quota; a git symlink, served there as its target
+path, is followed once, relative and inside the repo only) and the date from the GitHub
 release (`published_at`, keyless API, 60/h per IP) or the tagged commit (public Atom feed
 `github.com/<repo>/commits/<tag>.atom`, no quota), whichever is earlier.
 
@@ -56,13 +58,13 @@ GitHub calls per query (Worker, cache cold; cached a day after):
   lists the latest 5 tags: 404 `tag X not found in R` with `latest_tags` and `example`. 0 API calls.
 
 ## Site and Worker
-`npm run build` writes `dist/`: the page with an in-browser lookup, the four intent pages, sitemap, robots, llms.txt,
+`npm run build` writes `dist/`: the page with an in-browser lookup, the five intent pages, sitemap, robots, llms.txt,
 openapi.json and 404. Optional env: `CF_BEACON_TOKEN` (Cloudflare Web Analytics, cookieless) and `INDEXNOW_KEY`.
 `worker/index.js` serves `dist/` as assets plus `/api/asof` and `/mcp`; `worker/limiter.js` is the per-IP limit
 (a Durable Object, 20 per minute).
 
 ## SEO intent pages
-`/terraform-last-mpl-version`, `/vault-last-mpl-version`, `/redis-last-bsd-version` and
+`/busl-change-date-checker`, `/terraform-last-mpl-version`, `/vault-last-mpl-version`, `/redis-last-bsd-version` and
 `/elasticsearch-last-apache-version` are rendered by `site/intent.mjs` from `site/intent-data.json`
 (build stays offline). Refresh the data with the product's own code against the real LICENSE at each tag:
 

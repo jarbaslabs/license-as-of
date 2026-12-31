@@ -1049,6 +1049,290 @@
         }
       ],
       "missing": []
+    },
+    "consul": {
+      "repo": "hashicorp/consul",
+      "latestTag": null,
+      "rows": [
+        {
+          "tag": "v1.17.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Consul 1.17.0. The Licensed Work is (c) 2023 HashiCorp, Inc.",
+          "latest": false,
+          "published": "2023-11-03",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/consul/releases/tag/v1.17.0",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-11-03",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/consul/v1.17.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.20.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Consul Version 1.17.0 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-10-14",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/consul/commit/cddc6181264ad5909e2795ec5cd68a89fa3b2c99",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-10-14",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/consul/v1.20.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        }
+      ],
+      "missing": []
+    },
+    "nomad": {
+      "repo": "hashicorp/nomad",
+      "latestTag": null,
+      "rows": [
+        {
+          "tag": "v1.7.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Nomad Version 1.7.0 or later. The Licensed Work is (c) 2023",
+          "latest": false,
+          "published": "2023-12-07",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/nomad/releases/tag/v1.7.0",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-12-07",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/nomad/v1.7.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        },
+        {
+          "tag": "v1.9.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Nomad Version 1.7.0 or later. The Licensed Work is (c) 2024",
+          "latest": false,
+          "published": "2024-10-10",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/nomad/commit/7ad36851ec02f875e0814775ecf1df0229f0a615",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2028-10-10",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/nomad/v1.9.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        }
+      ],
+      "missing": []
+    },
+    "packer": {
+      "repo": "hashicorp/packer",
+      "latestTag": null,
+      "rows": [
+        {
+          "tag": "v1.10.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "Packer 1.10.0. The Licensed Work is (c) 2023 HashiCorp, Inc.",
+          "latest": false,
+          "published": "2023-12-05",
+          "publishedKind": "release",
+          "publishedSource": "https://github.com/hashicorp/packer/releases/tag/v1.10.0",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-12-05",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/packer/v1.10.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        }
+      ],
+      "missing": []
+    },
+    "boundary": {
+      "repo": "hashicorp/boundary",
+      "latestTag": null,
+      "rows": [
+        {
+          "tag": "v0.14.0",
+          "licensor": "HashiCorp, Inc.",
+          "licensedWork": "The Licensed Work is (c) 2023 HashiCorp, Inc.",
+          "latest": false,
+          "published": "2023-10-06",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/hashicorp/boundary/commit/481de09cc3c1b2875efbaeb6f93db92904a14961",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-10-06",
+          "changeLicense": "MPL-2.0",
+          "changeDateText": "Four years from the date the Licensed Work is published.",
+          "rule": "relative",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/hashicorp/boundary/v0.14.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          Four years from the date the Licensed Work is published.",
+            "Change License:       MPL 2.0"
+          ]
+        }
+      ],
+      "missing": []
+    },
+    "cockroach": {
+      "repo": "cockroachdb/cockroach",
+      "latestTag": null,
+      "rows": [
+        {
+          "tag": "v22.2.0",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2022-11-15",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/cockroachdb/cockroach/commit/77667a1b0101cd323090011f50cf910aaa933654",
+          "license": null,
+          "family": "unknown",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": null,
+          "proof": "https://raw.githubusercontent.com/cockroachdb/cockroach/v22.2.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": []
+        },
+        {
+          "tag": "v23.1.0",
+          "licensor": null,
+          "licensedWork": null,
+          "latest": false,
+          "published": "2023-05-08",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/cockroachdb/cockroach/commit/358e0d87912365b8976c55ab9b3292e999cf720d",
+          "license": null,
+          "family": "unknown",
+          "changeDate": null,
+          "changeLicense": null,
+          "changeDateText": null,
+          "rule": null,
+          "licenseOnFetchDate": null,
+          "proof": "https://raw.githubusercontent.com/cockroachdb/cockroach/v23.1.0/LICENSE",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": []
+        }
+      ],
+      "missing": []
+    },
+    "maxscale": {
+      "repo": "mariadb-corporation/MaxScale",
+      "latestTag": null,
+      "rows": [
+        {
+          "tag": "maxscale-23.08.1",
+          "licensor": "MariaDB plc",
+          "licensedWork": "MariaDB MaxScale (TM) version 23.08.0",
+          "latest": false,
+          "published": "2023-09-20",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/mariadb-corporation/MaxScale/commit/18390c93c6c637a0e472bea061b5338565f53d6a",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-09-19",
+          "changeLicense": "Version 2 or later of the GNU General Public License as published by the Free Software Foundation.",
+          "changeDateText": "2027-09-19",
+          "rule": "fixed",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/mariadb-corporation/MaxScale/maxscale-23.08.1/LICENSE2308.TXT",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          2027-09-19"
+          ]
+        },
+        {
+          "tag": "maxscale-24.02.8",
+          "licensor": "MariaDB plc",
+          "licensedWork": "MariaDB MaxScale (TM) version 24.02",
+          "latest": false,
+          "published": "2025-12-04",
+          "publishedKind": "commit",
+          "publishedSource": "https://github.com/mariadb-corporation/MaxScale/commit/d1a286c5427b942e802cc53f23abf488f9e98a68",
+          "license": "BUSL-1.1",
+          "family": "BUSL",
+          "changeDate": "2027-04-10",
+          "changeLicense": "Version 2 or later of the GNU General Public License as published by the Free Software Foundation.",
+          "changeDateText": "2027-04-10",
+          "rule": "fixed",
+          "licenseOnFetchDate": "BUSL-1.1",
+          "proof": "https://raw.githubusercontent.com/mariadb-corporation/MaxScale/maxscale-24.02.8/licenses/LICENSE2402.TXT",
+          "licenses": null,
+          "choice": null,
+          "notice": null,
+          "exceptions": null,
+          "quotes": [
+            "Change Date:          2027-04-10"
+          ]
+        }
+      ],
+      "missing": []
     }
   }
 }

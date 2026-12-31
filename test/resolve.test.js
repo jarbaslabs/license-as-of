@@ -236,3 +236,34 @@ test('quota example prefers version-like tags (Vault sdk/v0.26.0 is not a releas
   const j = await (await handle(req('/api/asof?repo=hashicorp/vault&date=2026-09-20'), env, { f, cache: null })).json();
   assert.equal(j.example, 'https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/vault&tag=v2.1.1&date=2026-09-20');
 });
+
+test('git symlink LICENSE is followed once (MaxScale LICENSE.TXT -> licenses/LICENSE2402.TXT); hostile targets refused', async () => {
+  const { symlinkTarget, fetchLicenseAtTag } = await import('../src/fetch.js');
+  assert.equal(symlinkTarget('LICENSE.TXT', 'licenses/LICENSE2402.TXT'), 'licenses/LICENSE2402.TXT');
+  assert.equal(symlinkTarget('a/b/LICENSE', '../LICENSE.md\n'), 'a/LICENSE.md');
+  assert.equal(symlinkTarget('LICENSE', '../../etc/passwd'), null);
+  assert.equal(symlinkTarget('LICENSE', '/etc/passwd'), null);
+  assert.equal(symlinkTarget('LICENSE', 'x?y=1'), null);
+  assert.equal(symlinkTarget('LICENSE', 'evil%2f..'), null);
+  assert.equal(symlinkTarget('LICENSE', '.git/config'), null);
+  assert.equal(symlinkTarget('LICENSE', F.mit), null);
+  const BUSL = 'Business Source License 1.1\n\nLicensor: MariaDB\nLicensed Work: MaxScale 24.02\nChange Date: 2027-04-10\nChange License: GPL v2\n';
+  const seen = [];
+  const f = async (u) => {
+    seen.push(String(u));
+    const m = { 'https://raw.githubusercontent.com/m/x/t1/LICENSE.TXT': 'licenses/L.TXT',
+      'https://raw.githubusercontent.com/m/x/t1/licenses/L.TXT': BUSL,
+      'https://raw.githubusercontent.com/m/x/t2/LICENSE': 'MIT',
+      'https://raw.githubusercontent.com/m/x/t3/LICENSE': 'A', 'https://raw.githubusercontent.com/m/x/t3/A': 'B' }[String(u)];
+    return m ? new Response(m) : new Response('', { status: String(u).includes('github.com/m/x/commits') ? 200 : 404 });
+  };
+  const a = await fetchLicenseAtTag('m/x', 't1', [], f);
+  assert.equal(a.url, 'https://raw.githubusercontent.com/m/x/t1/licenses/L.TXT');
+  assert.equal(a.symlink, 'LICENSE.TXT');
+  assert.match(a.text, /Change Date: 2027-04-10/);
+  const b = await fetchLicenseAtTag('m/x', 't2', [], f); // a file whose whole text is 'MIT' is not a link
+  assert.equal(b.text, 'MIT'); assert.equal(b.path, 'LICENSE');
+  const c = await fetchLicenseAtTag('m/x', 't3', [], f); // link to a link: not followed further
+  assert.equal(c.text, 'A');
+  assert.ok(!seen.includes('https://raw.githubusercontent.com/m/x/t3/B'));
+});

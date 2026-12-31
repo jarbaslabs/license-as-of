@@ -27,21 +27,36 @@ const PROJECTS = {
   vault: { repo: 'hashicorp/vault', tags: ['v1.13.12', 'v1.13.13', 'v1.14.0', 'v1.14.8', 'v1.14.9', 'v1.14.10', 'v1.15.0', 'v1.16.0', 'v1.17.0', 'v1.18.0'] },
   redis: { repo: 'redis/redis', tags: ['7.2.0', '7.2.4', '7.2.5', '7.2.17', '7.4.0', '7.4.12', '8.0.0'] },
   elasticsearch: { repo: 'elastic/elasticsearch', tags: ['v6.8.23', 'v7.10.2', 'v7.11.0', 'v7.17.29', 'v8.15.5', 'v8.16.0'] },
+  // /busl-change-date-checker: BUSL releases of other projects (no latest-release call, to save the 60/h quota)
+  consul: { repo: 'hashicorp/consul', tags: ['v1.17.0', 'v1.20.0'], noLatest: true },
+  nomad: { repo: 'hashicorp/nomad', tags: ['v1.7.0', 'v1.9.0'], noLatest: true },
+  packer: { repo: 'hashicorp/packer', tags: ['v1.10.0'], noLatest: true },
+  boundary: { repo: 'hashicorp/boundary', tags: ['v0.14.0'], noLatest: true },
+  cockroach: { repo: 'cockroachdb/cockroach', tags: ['v22.2.0', 'v23.1.0'], noLatest: true },
+  maxscale: { repo: 'mariadb-corporation/MaxScale', tags: ['maxscale-23.08.1', 'maxscale-24.02.8'], noLatest: true,
+    // LICENSE.TXT at these tags is a git symlink (its raw text is just the target path), so read the target file
+    tagPaths: { 'maxscale-23.08.1': ['LICENSE2308.TXT'], 'maxscale-24.02.8': ['licenses/LICENSE2402.TXT'] } },
 };
 
-const fetchedAt = new Date().toISOString().slice(0, 10);
+// node scripts/gen-intent.mjs consul nomad  -> refetch only these projects, keep the others from the current file
+const ONLY = process.argv.slice(2);
+const OUT = new URL('../site/intent-data.json', import.meta.url);
+const old = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { projects: {} };
+const fetchedAt = ONLY.length && old.fetchedAt ? old.fetchedAt : new Date().toISOString().slice(0, 10);
 const data = { fetchedAt, generator: 'scripts/gen-intent.mjs (src/fetch.js lookup + src/asof.js licenseAsOf)', projects: {} };
 for (const [key, p] of Object.entries(PROJECTS)) {
-  const latest = await cfetch(`https://api.github.com/repos/${p.repo}/releases/latest`);
+  if (ONLY.length && !ONLY.includes(key)) { if (old.projects[key]) data.projects[key] = old.projects[key]; continue; }
+  const latest = p.noLatest ? { ok: false, status: 'skipped' } : await cfetch(`https://api.github.com/repos/${p.repo}/releases/latest`);
   const tags = [...p.tags];
   let latestTag = null;
   if (latest.ok) { latestTag = (await latest.json()).tag_name; if (!tags.includes(latestTag)) tags.push(latestTag); }
-  else console.warn(`${p.repo}: latest release not found (HTTP ${latest.status})`);
+  else if (!p.noLatest) console.warn(`${p.repo}: latest release not found (HTTP ${latest.status})`);
   const rows = [], missing = [];
   for (const tag of tags) {
     try {
-      const r = await lookup({ repo: p.repo, tag, date: fetchedAt }, cfetch);
-      const { text } = await fetchLicenseAtTag(p.repo, tag, [], cfetch); // cache hit
+      const paths = p.tagPaths?.[tag] || [];
+      const r = await lookup({ repo: p.repo, tag, date: fetchedAt, paths }, cfetch);
+      const { text } = await fetchLicenseAtTag(p.repo, tag, paths, cfetch); // cache hit
       const param = (name) => { const m = text.match(new RegExp(`^${name}:\\s+(.+)$`, 'm')); return m ? m[1].trim() : null; };
       rows.push({ tag, licensor: param('Licensor'), licensedWork: param('Licensed Work'), latest: tag === latestTag, published: r.published, publishedKind: r.evidence.published_kind, publishedSource: r.evidence.published_source,
         license: r.source_license, family: r.family, changeDate: r.change_date, changeLicense: r.change_license, changeDateText: r.change_date_text || null,
@@ -53,5 +68,5 @@ for (const [key, p] of Object.entries(PROJECTS)) {
   }
   data.projects[key] = { repo: p.repo, latestTag, rows, missing };
 }
-writeFileSync(new URL('../site/intent-data.json', import.meta.url), JSON.stringify(data, null, 2) + '\n');
+writeFileSync(OUT, JSON.stringify(data, null, 2) + '\n');
 console.log('wrote site/intent-data.json');

@@ -173,6 +173,7 @@ test('limiter: real Limiter caps 20 per IP per minute, per key, batch counted at
 test('MCP warns that quoted license text is untrusted', async () => {
   const list = await mcp({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, deps);
   assert.match(list.result.tools[0].description, /untrusted/);
+  assert.deepEqual(list.result.tools[0].annotations, { title: 'License as of a date', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
   const r = await mcp({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'license_as_of', arguments: { repo: 'hashicorp/terraform', tag: 'v1.6.0', date: '2026-12-30' } } }, deps);
   assert.match(r.result.content[0].text, /untrusted text from the repository/);
 });
