@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -123,7 +123,7 @@ test('intent pages: hostile values in intent-data.json are escaped and non-GitHu
   const clean = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url), 'utf8'));
   const bad = '"><img src=x onerror=alert(1)></script><script>alert(2)</script>';
   const d = structuredClone(clean);
-  for (const p of Object.values(d.projects)) for (const r of p.rows) { r.changeDateText = bad; r.changeLicense = r.changeLicense && bad; r.licensor = bad; r.licensedWork = bad; r.quotes = [bad, bad, bad]; }
+  for (const p of Object.values(d.projects)) for (const r of p.rows) { r.changeDateText = bad; r.changeLicense = r.changeLicense && bad; r.licensor = bad; r.licensedWork = bad; r.quotes = [bad, bad, bad]; if (r.altLicensing) r.altLicensing = bad; }
   for (const { html } of renderIntentPages(d, '', '')) {
     assert.ok(!html.includes('<img'), 'raw tag injected');
     assert.equal((html.match(/<script/g) || []).length, 2, 'extra script element');
@@ -213,7 +213,8 @@ test('BUSL tables: Change Date is the 2nd column and the widest cells stay withi
   const txt = (x) => x.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim();
   for (const [page, cols, max] of [
     ['busl-change-date-checker', ['Version', 'Change Date', 'Change License', 'Why that date', 'Released', 'Proof'], 83],
-    ['cockroachdb-busl-change-date', ['Version', 'Change Date', 'License after', 'License at tag', 'Released', 'Proof'], 78]]) {
+    ['cockroachdb-busl-change-date', ['Version', 'Change Date', 'License after', 'License at tag', 'Released', 'Proof'], 78],
+    ['akka-license-change', ['Version', 'Change Date', 'License after', 'License at tag', 'Released', 'Proof'], 78]]) {
     const h = readFileSync(join(out, `${page}.html`), 'utf8');
     const heads = h.match(/<thead>([\s\S]*?)<\/thead>/)[1].match(/<th scope="col">([^<]+)<\/th>/g).map(txt);
     assert.deepEqual(heads, cols, `${page} column order`);
@@ -238,10 +239,67 @@ test('every intent page lead stays short enough to keep the button above the fol
   }
 });
 
+test('Akka license change page: keyword in URL/title/H1, tool prefilled, table locked to the real LICENSE files, FAQ, links', () => {
+  const d = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url)));
+  assert.equal(d.projects.akka.repo, 'akka/akka-core', 'canonical repo (akka/akka redirects)');
+  const r = (t) => d.projects.akka.rows.find((x) => x.tag === t);
+  // values produced by gen-intent.mjs against the real LICENSE at each tag on 2026-12-31
+  for (const t of ['v2.6.19', 'v2.6.20', 'v2.6.21']) assert.equal(r(t).license, 'Apache-2.0', t);
+  assert.equal(r('v2.7.0').license, 'BUSL-1.1');
+  assert.equal(r('v2.7.0').changeDateText, 'TBD ( 3 years after 2.7.0 release )');
+  assert.equal(r('v2.7.0').published, '2022-10-19');
+  assert.equal(r('v2.7.0').changeDate, '2025-10-19');
+  assert.equal(r('v2.7.0').licenseOnFetchDate, 'Apache-2.0');
+  for (const [t, cd] of [['v2.7.1', '2027-10-01'], ['v2.8.0', '2026-03-16'], ['v2.9.0', '2026-10-23'], ['v2.10.0', '2027-10-16'], ['v2.11.0', '2029-11-12']]) {
+    assert.equal(r(t).license, 'BUSL-1.1', t); assert.equal(r(t).rule, 'fixed', t); assert.equal(r(t).changeDate, cd, t); assert.equal(r(t).changeLicense, 'Apache-2.0', t);
+  }
+  const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
+  execFileSync('node', ['build.mjs', out], { env: ENV });
+  const slug = 'akka-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
+  assert.match(h, /<title>Akka license change: BUSL Change Date by version and last Apache 2\.0 version \| License As-Of<\/title>/);
+  assert.ok(h.includes('<h1>Akka license change: BUSL Change Date by version, and the last Apache 2.0 version</h1>'));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.match(h, /data-cf-beacon='\{"token":"[0-9a-f]{32}"\}'/);
+  assert.ok(h.includes('action="/check"') && h.includes('value="akka/akka-core"') && h.includes('value="v2.7.0"'), 'tool prefilled');
+  assert.ok(h.indexOf('<form id="f"') < h.indexOf('<table>'), 'tool above the table');
+  assert.ok(h.includes('<div class="table-wrap"><table>'));
+  const rows = h.match(/<tbody>([\s\S]*?)<\/tbody>/)[1].match(/<tr>[\s\S]*?<\/tr>/g);
+  assert.equal(rows.length, d.projects.akka.rows.length);
+  assert.ok(rows.some((x) => x.startsWith('<tr><td>2.6.21</td><td>none</td><td>no change</td><td>Apache 2.0</td>')));
+  assert.ok(rows.some((x) => x.startsWith('<tr><td>2.7.0</td><td>2025-10-19 (passed) *</td><td>Apache 2.0</td><td>BUSL 1.1</td>')));
+  assert.ok(rows.some((x) => x.startsWith('<tr><td>2.7.1</td><td>2027-10-01</td><td>Apache 2.0</td><td>BUSL 1.1</td>')));
+  for (const x of rows) assert.match(x, /<a class="proof" href="https:\/\/raw\.githubusercontent\.com\/akka\/akka-core\/v[0-9.]+\/LICENSE">LICENSE<\/a>/);
+  const lead = h.match(/<p class="lead">([\s\S]*?)<\/p>/)[1].replace(/<[^>]+>/g, '');
+  assert.match(lead, /^Akka switched from Apache 2\.0 to BUSL 1\.1 at v2\.7\.0 \(released 2022-10-19\)\. The last Apache 2\.0 tags are v2\.6\.20 and v2\.6\.21\./);
+  const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.deepEqual(ld.map((x) => x['@type']), ['WebApplication', 'FAQPage']);
+  const qs = ld[1].mainEntity.map((x) => x.name);
+  for (const want of ['What is the last Apache 2.0 version of Akka?', 'Is Akka 2.7 Apache 2.0 now?', 'When does Akka 2.x become Apache 2.0?', 'Is Akka.NET under the same license?']) assert.ok(qs.includes(want), want);
+  assert.ok(!/legal advice\./.test(h) || h.includes('information, not legal advice'), 'no legal advice tone');
+  assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`<loc>https://license-as-of.jarbaslabs.dev/${slug}</loc>`));
+  assert.ok(readFileSync(join(out, 'llms.txt'), 'utf8').includes(`(https://license-as-of.jarbaslabs.dev/${slug})`));
+  assert.ok(readFileSync(join(out, 'index.html'), 'utf8').includes(`href="/${slug}"`), 'home links here');
+  const busl = readFileSync(join(out, 'busl-change-date-checker.html'), 'utf8');
+  assert.ok(busl.includes(`href="/${slug}"`) && h.includes('href="/busl-change-date-checker"'), 'BUSL checker <-> Akka');
+  const arow = busl.match(/<tr><td>Akka 2\.10\.0<\/td>[\s\S]*?<\/tr>/)[0];
+  assert.ok(arow.includes('<td>2027-10-16</td>') && arow.includes('fixed date in LICENSE') && arow.includes('href="https://raw.githubusercontent.com/akka/akka-core/v2.10.0/LICENSE"'), 'BUSL table has the Akka row');
+});
+
+test('Akka page check() refuses data that no longer matches the LICENSE files', async () => {
+  const { renderIntentPages } = await import('../site/intent.mjs');
+  const clean = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url)));
+  for (const [tag, field, value] of [['v2.6.21', 'license', 'BUSL-1.1'], ['v2.7.0', 'rule', 'fixed'], ['v2.8.0', 'changeDate', '2028-03-16'], ['v2.10.0', 'license', 'Apache-2.0']]) {
+    const d = structuredClone(clean);
+    d.projects.akka.rows.find((x) => x.tag === tag)[field] = value;
+    assert.throws(() => renderIntentPages(d, '', ''), /akka/i, `${tag} ${field}`);
+  }
+});
+
 test('build without env vars: no beacon, no key file, no placeholder left', () => {
   const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
   const env = { ...process.env }; delete env.CF_BEACON_TOKEN; delete env.INDEXNOW_KEY;
   execFileSync('node', ['build.mjs', out], { env });
   const html = readFileSync(join(out, 'index.html'), 'utf8');
   assert.ok(!html.includes('cloudflareinsights') && !html.includes('<!--BEACON-->'));
+  assert.deepEqual(readdirSync(out).filter((f) => /^[0-9a-f]{32}\.txt$/.test(f)), [], 'no IndexNow key file');
 });

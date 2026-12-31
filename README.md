@@ -18,7 +18,8 @@ Live: https://license-as-of.jarbaslabs.dev (free, no key)
   [Vault](https://license-as-of.jarbaslabs.dev/vault-last-mpl-version),
   [Redis last BSD version](https://license-as-of.jarbaslabs.dev/redis-last-bsd-version),
   [Elasticsearch last Apache version](https://license-as-of.jarbaslabs.dev/elasticsearch-last-apache-version),
-  [CockroachDB BUSL Change Date by version](https://license-as-of.jarbaslabs.dev/cockroachdb-busl-change-date).
+  [CockroachDB BUSL Change Date by version](https://license-as-of.jarbaslabs.dev/cockroachdb-busl-change-date),
+  [Akka license change (last Apache version)](https://license-as-of.jarbaslabs.dev/akka-license-change).
 - AI Catalog: https://license-as-of.jarbaslabs.dev/.well-known/ai-catalog.json
 
 Limit: 20 lookups per minute per IP (HTTP 429 with Retry-After). Information, not legal advice.
@@ -81,7 +82,7 @@ openapi.json and 404. Optional env: `CF_BEACON_TOKEN` (Cloudflare Web Analytics,
 
 ## SEO intent pages
 `/busl-change-date-checker`, `/terraform-last-mpl-version`, `/vault-last-mpl-version`, `/redis-last-bsd-version`,
-`/elasticsearch-last-apache-version` and `/cockroachdb-busl-change-date` are rendered by `site/intent.mjs` from `site/intent-data.json`
+`/elasticsearch-last-apache-version`, `/cockroachdb-busl-change-date` and `/akka-license-change` are rendered by `site/intent.mjs` from `site/intent-data.json`
 (build stays offline). Refresh the data with the product's own code against the real LICENSE at each tag:
 
     node scripts/gen-intent.mjs   # ~2 GitHub API calls per tag (60/h keyless); responses cached in scripts/.cache/

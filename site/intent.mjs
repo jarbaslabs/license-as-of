@@ -157,12 +157,48 @@ export const PAGES = [
         ['Does the Change Date cover all of CockroachDB?', `It covers files whose header names no other license. The root notice names the BSL as the per-file default and also names other licenses (such as CCL, MIT and BSD) for some files, and official binaries may include code under those. Check the header of the file you care about. This page is information, not legal advice.`],
         ['Why is the release date a commit date?', `The cockroachdb/cockroach repository publishes no GitHub releases, so the date shown is the date of the tagged commit. With a fixed Change Date it only matters if the fourth anniversary would come first, which is not the case for any BUSL line in the table.`],
       ]; } },
+  { slug: 'akka-license-change', key: 'akka', name: 'Akka', tag: 'v2.7.0',
+    h1: 'Akka license change: BUSL Change Date by version, and the last Apache 2.0 version',
+    title: 'Akka license change: BUSL Change Date by version and last Apache 2.0 version',
+    check(d) { const a = akka(d);
+      for (const [t, lic] of [['v2.6.19', 'Apache-2.0'], ['v2.6.20', 'Apache-2.0'], ['v2.6.21', 'Apache-2.0'], ['v2.7.0', 'BUSL-1.1'], ['v2.7.1', 'BUSL-1.1'], ['v2.8.0', 'BUSL-1.1'], ['v2.9.0', 'BUSL-1.1'], ['v2.10.0', 'BUSL-1.1'], ['v2.11.0', 'BUSL-1.1']])
+        if (row(d, 'akka', t).license !== lic) throw new Error(`Akka ${t} no longer matches the page`);
+      // (the exact LICENSE wording is locked in test/build.test.js; here only fields the hostile-data test leaves intact)
+      if (a.first.tag !== 'v2.7.0' || a.first.rule !== 'relative') throw new Error('Akka 2.7.0 Change Date rule changed');
+      if (a.lastApache.tag !== 'v2.6.21' || !(a.lastApache.published > a.first.published)) throw new Error('Akka last Apache tag changed');
+      // every fixed Change Date is about 3 years after the tag's release (the lead says so)
+      for (const r of a.busl) { if (!r.changeDate || !r.changeLicense) throw new Error(`Akka ${r.tag} lost its Change Date`);
+        const days = (Date.parse(r.changeDate) - Date.parse(r.published)) / 864e5 - 365 * 3;
+        if (Math.abs(days) > 3) throw new Error(`Akka ${r.tag} Change Date is not ~3 years after release`); }
+      if (row(d, 'akka', 'v2.7.1').changeDate <= d.fetchedAt) throw new Error('Akka 2.7.1 has converted: update the 2.7 text');
+      if (!a.done.length || !a.wait.length) throw new Error('Akka page needs converted and pending rows'); },
+    desc: (d) => { const a = akka(d); return `Akka moved from Apache 2.0 to the Business Source License (BUSL 1.1) at 2.7.0 (${a.first.published}). The last Apache 2.0 tag is v${ver(a.lastApache.tag)}. Each BUSL tag turns Apache 2.0 about three years after its release: ${a.done.map((r) => `v${ver(r.tag)} on ${r.changeDate}`).join(', ')} (passed), ${a.wait.map((r) => `v${ver(r.tag)} on ${r.changeDate}`).join(', ')}. Table by tag with the LICENSE as proof.`; },
+    // <= 500 characters (button above the fold at 390x844)
+    lead(d) { const a = akka(d), f = a.first, l = a.newest;
+      return `<p class="lead">Akka switched from Apache 2.0 to BUSL 1.1 at <a href="${hu(f.proof)}">v2.7.0</a> (released ${esc(f.published)}). The last Apache 2.0 tags are v2.6.20 and <a href="${hu(a.lastApache.proof)}">v${esc(ver(a.lastApache.tag))}</a>. Each BUSL tag turns Apache 2.0 on its own Change Date, about three years after its release: ${andList(a.done.map((r) => `v${esc(ver(r.tag))}`))} have passed theirs; the newest, v${esc(ver(l.tag))}, converts on ${esc(l.changeDate)} (checked ${esc(d.fetchedAt)}). Check your exact tag.</p>`; },
+    appName: 'License As-Of: Akka license change', button: 'Check the Akka license on a date',
+    tableTitle: 'Akka license and Change Date by version',
+    table: (d) => akkaTable(d),
+    how: (d) => { const f = akka(d).first;
+      return `<p>Every Akka tag from v2.7.0 on has the Business Source License 1.1 in its root LICENSE, with Licensor "${esc(f.licensor)}" and Change License "${esc(q(f.changeLicense === 'Apache-2.0' ? 'Apache License, Version 2.0' : f.changeLicense))}". At v2.7.0 the Change Date line says "${esc(f.changeDateText)}", so the tool counts three years from the GitHub release (${esc(f.published)}): ${esc(f.changeDate)}. Later tags name a fixed date. The BUSL 1.1 rule applies either way: the Change Date or the fourth anniversary of the version's first release, whichever comes first.</p>
+<p>The license applies to each version separately, so a later patch on an old line converts later: v2.7.1 is not Apache 2.0 just because v2.7.0 is. Released = the earlier of the GitHub release date and the tagged commit date (v2.6.21: commit 2023-06-20, release 2023-06-21). See the <a href="/busl-change-date-checker">BUSL Change Date checker</a> for other projects.</p>`; },
+    extra: () => `<h2>Use it from code or an AI agent</h2>
+<p>The same check is a free JSON API with no key: <a href="/api/asof?repo=akka/akka-core&amp;tag=v2.7.0&amp;date=2026-12-31">/api/asof?repo=akka/akka-core&amp;tag=v2.7.0&amp;date=2026-12-31</a> (<a href="/openapi.json">OpenAPI</a>). The repository akka/akka now redirects to akka/akka-core. AI agents can add the remote MCP server at <code>${O}/mcp</code> (tool <code>license_as_of</code>). Details for agents: <a href="/llms.txt">llms.txt</a>. Limit: 20 lookups per minute per IP.</p>`,
+    faq(d) { const a = akka(d), f = a.first, la = a.lastApache, p1 = row(d, 'akka', 'v2.7.1'), l = a.newest;
+      return [
+        ['What is the last Apache 2.0 version of Akka?', `v${ver(la.tag)}: the LICENSE at v2.6.20 (released ${row(d, 'akka', 'v2.6.20').published}) and at v${ver(la.tag)} (tag dated ${la.published}) is the Apache License 2.0. It came out after 2.7.0, as a patch of the 2.6 line. v2.7.0 is the first tag with the Business Source License.`],
+        ['When did the Akka license change?', `At 2.7.0, released ${f.published}. Its LICENSE is the Business Source License 1.1, Licensor ${f.licensor}, Licensed Work "${f.licensedWork}", Change License Apache 2.0. Every later tag in the table is BUSL 1.1 too, newest v${ver(l.tag)} (${l.published}).`],
+        ['Is Akka 2.7 Apache 2.0 now?', `v2.7.0 is, by the tool's reading: its Change Date is "${f.changeDateText}", which gives ${f.changeDate}, already passed on ${d.fetchedAt}. v2.7.1 (released ${p1.published}) names its own date, ${p1.changeDate}, so it is still BUSL 1.1 until then. Check your exact tag.`],
+        ['When does Akka 2.x become Apache 2.0?', `Not on one date: each tag converts on the Change Date in its own LICENSE. Passed: ${a.done.map((r) => `v${ver(r.tag)} (${r.changeDate})`).join(', ')}. Still to come: ${a.wait.map((r) => `v${ver(r.tag)} (${r.changeDate})`).join(', ')}.`],
+        ['Does this page show what an Akka license costs?', `No. It reads the license files only. The LICENSE at v${ver(l.tag)} says alternative licensing arrangements are at ${l.altLicensing.replace(/^https:\/\//, '')}; older tags such as v2.7.0 name ${f.altLicensing.replace(/^https:\/\//, '')}. This page is information, not legal advice.`],
+        ['Is Akka.NET under the same license?', `No. Akka.NET is a separate project (akkadotnet/akka.net); its LICENSE on the dev branch, read 2026-12-31, says Apache License, Version 2.0. This page only reads akka/akka-core. Check an Akka.NET tag with the tool above.`],
+      ]; } },
 ];
 
 // Rows of the BUSL table: [project key in intent-data.json, tag]
 const BUSL_ROWS = [['terraform', 'v1.6.0'], ['vault', 'v1.15.0'], ['consul', 'v1.17.0'], ['consul', 'v1.20.0'], ['nomad', 'v1.7.0'], ['nomad', 'v1.9.0'],
-  ['packer', 'v1.10.0'], ['boundary', 'v0.14.0'], ['maxscale', 'maxscale-23.08.1'], ['maxscale', 'maxscale-24.02.8'], ['cockroach', 'v24.1.0']];
-const PROJ = { terraform: 'Terraform', vault: 'Vault', consul: 'Consul', nomad: 'Nomad', packer: 'Packer', boundary: 'Boundary', maxscale: 'MariaDB MaxScale', cockroach: 'CockroachDB' };
+  ['packer', 'v1.10.0'], ['boundary', 'v0.14.0'], ['maxscale', 'maxscale-23.08.1'], ['maxscale', 'maxscale-24.02.8'], ['cockroach', 'v24.1.0'], ['akka', 'v2.10.0']];
+const PROJ = { terraform: 'Terraform', vault: 'Vault', consul: 'Consul', nomad: 'Nomad', packer: 'Packer', boundary: 'Boundary', maxscale: 'MariaDB MaxScale', cockroach: 'CockroachDB', akka: 'Akka' };
 // Short name of the Change License as written in the LICENSE
 export const cl = (r) => /General Public License/i.test(r.changeLicense || '') && /2 or later|2\.0 or later|2 or any later/i.test(r.changeLicense) ? 'GPL 2.0 or later' : r.changeLicense === 'MPL-2.0' ? 'MPL 2.0' : r.changeLicense === 'Apache-2.0' ? 'Apache 2.0' : String(r.changeLicense || '');
 function bt(d) {
@@ -208,6 +244,23 @@ ${c.rs.map((r) => { const done = r.changeDate && r.changeDate <= d.fetchedAt;
 </tbody>
 </table></div>
 ${sc ? `<p>* Scope of the BUSL rows, as the tool reports it: ${esc(sc)}.</p>` : ''}${d.projects.cockroach.missing.length ? `\n<p>Not shown (could not be read): ${d.projects.cockroach.missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
+}
+
+// Akka rows: Apache 2.6 tags, BUSL tags from 2.7.0 on (each with its own Change Date)
+function akka(d) {
+  const rs = sorted(d, 'akka'), busl = rs.filter((r) => r.license === 'BUSL-1.1'), past = (r) => r.changeDate <= d.fetchedAt;
+  return { rs, busl, first: busl[0], newest: busl.at(-1), lastApache: rs.filter((r) => r.license === 'Apache-2.0').at(-1), done: busl.filter(past), wait: busl.filter((r) => !past(r)) };
+}
+function akkaTable(d) {
+  const a = akka(d);
+  return `<p>Read from the LICENSE file at each tag on ${esc(d.fetchedAt)}. Released = the earlier of the GitHub release date and the tagged commit date.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Version</th><th scope="col">Change Date</th><th scope="col">License after</th><th scope="col">License at tag</th><th scope="col">Released</th><th scope="col">Proof</th></tr></thead>
+<tbody>
+${a.rs.map((r) => `<tr><td>${esc(ver(r.tag))}</td><td>${r.changeDate ? `${esc(r.changeDate)}${r.changeDate <= d.fetchedAt ? ' (passed)' : ''}${r.rule === 'relative' ? ' *' : ''}` : 'none'}</td><td>${r.changeLicense ? esc(cl(r)) : 'no change'}</td><td>${esc(nm(r.license) || 'not recognised')}</td><td><a href="${hu(r.publishedSource)}">${esc(r.published)}</a></td><td><a class="proof" href="${hu(r.proof)}">LICENSE</a></td></tr>`).join('\n')}
+</tbody>
+</table></div>
+<p>* The LICENSE at v2.7.0 says "${esc(a.first.changeDateText)}"; the date shown is three years after its GitHub release. Either way, the BUSL 1.1 four-year limit from that release passed on 2026-10-19. Later tags name a fixed date.</p>${d.projects.akka.missing.length ? `\n<p>Not shown (could not be read): ${d.projects.akka.missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
 }
 
 function table(d, key, mode) {

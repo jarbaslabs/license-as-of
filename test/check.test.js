@@ -199,3 +199,14 @@ test('design r2: code wraps at 390 px, and home.js clears the server result and 
   assert.match(js, /getElementById\('result'\)\?\.remove\(\)/);
   assert.match(js, /location\.pathname === '\/check'\) history\.replaceState/);
 });
+
+test('design r4: JS result has proof links (GitHub only), quotes, JSON in <details>; errors sync URL and offer /check on quota', async () => {
+  const { readFileSync } = await import('node:fs');
+  const js = readFileSync(new URL('../src/home.js', import.meta.url), 'utf8');
+  assert.match(js, /el\('details'\)/);
+  assert.match(js, /el\('blockquote', s\)/);
+  assert.match(js, /GH\.test\(url\)/);
+  assert.match(js, /catch \(err\)[\s\S]*history\.replaceState\(null, '', `\/check\?\$\{asked\}`\)/);
+  assert.match(js, /rate limit[\s\S]*Run this check on our server instead/);
+  assert.ok(!/innerHTML/.test(js));
+});

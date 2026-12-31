@@ -34,6 +34,8 @@ const PROJECTS = {
   boundary: { repo: 'hashicorp/boundary', tags: ['v0.14.0'], noLatest: true },
   // /cockroachdb-busl-change-date: GitHub has no releases for this repo, so the newest tag is listed by hand (tags.atom, 31/12)
   cockroach: { repo: 'cockroachdb/cockroach', tags: ['v19.2.0', 'v20.1.0', 'v21.2.0', 'v22.1.0', 'v22.2.0', 'v23.1.0', 'v23.1.28', 'v23.1.29', 'v23.2.0', 'v23.2.15', 'v23.2.16', 'v24.1.0', 'v24.1.6', 'v24.1.7', 'v24.2.0', 'v24.2.4', 'v24.2.5', 'v24.3.0', 'v25.2.0', 'v26.2.15'], noLatest: true },
+  // /akka-license-change: akka/akka redirects to akka/akka-core (canonical, 31/12); latest release added by the script
+  akka: { repo: 'akka/akka-core', tags: ['v2.6.19', 'v2.6.20', 'v2.6.21', 'v2.7.0', 'v2.7.1', 'v2.8.0', 'v2.8.10', 'v2.9.0', 'v2.9.9', 'v2.10.0', 'v2.10.24', 'v2.11.0'] },
   maxscale: { repo: 'mariadb-corporation/MaxScale', tags: ['maxscale-23.08.1', 'maxscale-24.02.8'], noLatest: true,
     // LICENSE.TXT at these tags is a git symlink (its raw text is just the target path), so read the target file
     tagPaths: { 'maxscale-23.08.1': ['LICENSE2308.TXT'], 'maxscale-24.02.8': ['licenses/LICENSE2402.TXT'] } },
@@ -59,7 +61,8 @@ for (const [key, p] of Object.entries(PROJECTS)) {
       const r = await lookup({ repo: p.repo, tag, date: fetchedAt, paths }, cfetch);
       const { text } = await fetchLicenseAtTag(p.repo, tag, paths, cfetch); // cache hit
       const param = (name) => { const m = text.match(new RegExp(`^${name}:\\s+(.+)$`, 'm')); return m ? m[1].trim() : null; };
-      rows.push({ tag, licensor: param('Licensor'), licensedWork: param('Licensed Work'), latest: tag === latestTag, published: r.published, publishedKind: r.evidence.published_kind, publishedSource: r.evidence.published_source,
+      const alt = text.match(/alternative licensing arrangements for the Software,\s*please visit:\s*(https:\/\/\S+?)\/?\s/);
+      rows.push({ tag, licensor: param('Licensor'), licensedWork: param('Licensed Work'), altLicensing: alt ? alt[1] : null, latest: tag === latestTag, published: r.published, publishedKind: r.evidence.published_kind, publishedSource: r.evidence.published_source,
         license: r.source_license, family: r.family, changeDate: r.change_date, changeLicense: r.change_license, changeDateText: r.change_date_text || null,
         rule: r.rule, licenseOnFetchDate: r.license_on_date, proof: r.evidence.license_file,
         scope: r.scope || null, noticeFile: r.evidence.notice_file || null,
