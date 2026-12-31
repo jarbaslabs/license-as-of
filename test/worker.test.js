@@ -214,3 +214,13 @@ test('commit date from the keyless Atom feed when api.github.com is rate limited
   const h = async (u) => u.includes('/releases/') ? new Response(JSON.stringify({ published_at: '2023-09-20T00:00:00Z', html_url: 'https://github.com/x/y/releases/tag/v1' })) : u.includes('api.github.com') ? new Response('{}', { status: 403 }) : new Response(feed);
   assert.equal((await fetchTagDate('x/y', 'v1', h)).kind, 'release');
 });
+
+test('MCP body without content-length is cut at 64 KB (streamed, 31/12)', async () => {
+  const { readBody } = await import('../worker/index.js');
+  let sent = 0;
+  const stream = new ReadableStream({ pull(c) { if (sent > 5e6) return c.close(); sent += 16384; c.enqueue(new Uint8Array(16384).fill(32)); } });
+  const r = new Request('https://x/mcp', { method: 'POST', body: stream, duplex: 'half' });
+  await assert.rejects(readBody(r, 64 * 1024), RangeError);
+  assert.ok(sent < 200000, `read ${sent} bytes`);
+  assert.equal(await readBody(new Request('https://x/', { method: 'POST', body: '{"a":"é"}' }), 64 * 1024), '{"a":"é"}');
+});

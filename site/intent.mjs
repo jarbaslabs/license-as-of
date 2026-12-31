@@ -15,7 +15,8 @@ const row = (data, key, tag) => {
 };
 
 const NAMES = { 'LicenseRef-RSALv2': 'RSALv2', 'SSPL-1.0': 'SSPLv1', 'AGPL-3.0': 'AGPLv3', 'AGPL-3.0-only': 'AGPLv3 only', 'Elastic-2.0': 'Elastic License 2.0',
-  'LicenseRef-Elastic-License': 'Elastic License', 'Apache-2.0': 'Apache 2.0', 'BSD-3-Clause': 'BSD 3-Clause' };
+  'LicenseRef-Elastic-License': 'Elastic License', 'Apache-2.0': 'Apache 2.0', 'BSD-3-Clause': 'BSD 3-Clause',
+  'BUSL-1.1': 'BUSL 1.1', 'LicenseRef-CockroachDB-Software-License': 'CockroachDB Software License' };
 const nm = (id) => NAMES[id] || id;
 // Human label of what the file at the tag says (multi-license notices included).
 export const label = (r) => {
@@ -124,23 +125,82 @@ export const PAGES = [
         ['What does the Change License mean?', `It is the license the version is under after the Change Date. HashiCorp projects in the table name ${cl(v)}; MariaDB MaxScale names ${cl(m)}. The BUSL 1.1 text requires GPL 2.0 or later, or a license compatible with it.`],
         ['Can I check a project that is not in the table?', 'Yes. Enter any public GitHub repository and git tag in the form above, or call /api/asof. If the license file is not at the repository root, the API takes path= with its location (the form reads the root only). The answer quotes the LICENSE lines it used. This page is information, not legal advice.'],
       ]; } },
+  { slug: 'cockroachdb-busl-change-date', key: 'cockroach', name: 'CockroachDB', tag: 'v24.1.0',
+    h1: 'CockroachDB BUSL Change Date by version, and the last Apache version',
+    title: 'CockroachDB license change date: BUSL Change Date by version and last Apache version',
+    check(d) { const rs = d.projects.cockroach.rows, b = rs.filter((r) => r.license === 'BUSL-1.1');
+      if (b.length < 6 || b.some((r) => !r.changeDate || r.rule !== 'fixed' || !r.changeLicense || !r.scope || !r.noticeFile)) throw new Error('CockroachDB BUSL rows lost their Change Date or scope');
+      if (row(d, 'cockroach', 'v24.3.0').license !== 'LicenseRef-CockroachDB-Software-License' || row(d, 'cockroach', 'v24.3.0').changeDate) throw new Error('CockroachDB 24.3 no longer matches the page');
+      for (const [t, lic] of [['v23.2.15', 'BUSL-1.1'], ['v23.2.16', 'LicenseRef-CockroachDB-Software-License'], ['v24.1.6', 'BUSL-1.1'], ['v24.1.7', 'LicenseRef-CockroachDB-Software-License']])
+        if (row(d, 'cockroach', t).license !== lic) throw new Error(`CockroachDB ${t} no longer matches the patch note`);
+      if (!crdb(d).done.length || !crdb(d).wait.length) throw new Error('CockroachDB page needs converted and pending rows'); },
+    desc: (d) => { const c = crdb(d), n = c.done.at(-1); return `Each CockroachDB BUSL tag has a fixed Change Date in licenses/BSL.txt: ${n ? `the ${tagUpTo(c, n).replace(/^the v/, '')} turned ${cl(n)} on ${n.changeDate}, ` : ''}${c.wait.map((r) => `v${ver(r.tag)} on ${r.changeDate}`).join(', ')}. Later patch tags (${c.patchCsl.map((r) => `v${ver(r.tag)}`).join(', ')} onward) and v${ver(c.csl[0].tag)} and newer are the CockroachDB Software License, with no Change Date. Table by tag with the license file as proof.`; },
+    lead(d) { const c = crdb(d), a = c.busl[0], n = c.done.at(-1), s = c.csl[0];
+      return `<p class="lead">From <a href="${hu(a.noticeFile)}">v${esc(ver(a.tag))}</a> (${esc(a.published)}) the root LICENSE of CockroachDB is a notice that points to <code>licenses/BSL.txt</code>, and each tag names its own fixed Change Date, after which it turns ${esc(cl(a))}. The tags up to ${esc(tagUpTo(c, n))} have passed their date (v${esc(ver(n.tag))} on ${esc(n.changeDate)}); ${c.wait.map((r) => `the v${esc(ver(r.tag))} tag converts on ${esc(r.changeDate)}`).join(' and ')}. From <a href="${hu(s.proof)}">v${esc(ver(s.tag))}</a> (${esc(s.published)}) the LICENSE is the CockroachDB Software License (CSL), with no Change Date (checked ${esc(d.fetchedAt)}). ${esc(patchNote(c, d))}</p>`; },
+    appName: 'License As-Of: CockroachDB BUSL Change Date', button: 'Check the CockroachDB license on a date',
+    tableTitle: 'CockroachDB license and Change Date by version',
+    table: (d) => ct(d),
+    how: (d) => { const n = row(d, 'cockroach', 'v23.2.0');
+      return `<p>CockroachDB does not put one license text at the root. Its LICENSE is a short notice; at v23.2.0 it says: "${esc(n.quotes[0])}" The BUSL terms, with the Licensed Work, Change Date and Change License, are in <code>licenses/BSL.txt</code>. This page and the tool above follow that notice to the BSL file at each tag, read the Change Date there, and apply the BUSL 1.1 rule: the Change Date or the fourth anniversary of the version's first release, whichever comes first. For every BUSL line in the table the fixed date comes first.</p>
+<p>The release date is the date of the tagged commit, because this repository publishes no GitHub releases. The answer is about files whose header names no other license: the notice also names other licenses for some files, and official binaries may include code under those. See the <a href="/busl-change-date-checker">BUSL Change Date checker</a> for how other projects set their dates.</p>`; },
+    extra: () => `<h2>Use it from code or an AI agent</h2>
+<p>The same check is a free JSON API with no key: <a href="/api/asof?repo=cockroachdb/cockroach&amp;tag=v24.1.0&amp;date=2027-04-01">/api/asof?repo=cockroachdb/cockroach&amp;tag=v24.1.0&amp;date=2027-04-01</a> (<a href="/openapi.json">OpenAPI</a>). The answer includes <code>scope</code> and <code>evidence.notice_file</code> for repositories like this one. AI agents can add the remote MCP server at <code>${O}/mcp</code> (tool <code>license_as_of</code>). Details for agents: <a href="/llms.txt">llms.txt</a>. Limit: 20 lookups per minute per IP.</p>`,
+    faq(d) { const c = crdb(d), n = c.done.at(-1), s = c.csl[0], l = c.csl.at(-1), w = c.wait;
+      return [
+        ['When does the CockroachDB license change to Apache 2.0?', `Each BUSL tag has its own fixed Change Date in licenses/BSL.txt at that tag: ${c.busl.map((r) => `v${ver(r.tag)} on ${r.changeDate}`).join(', ')}. The Change License named in those files is ${[...new Set(c.busl.map(cl))].join(', ')}. ${patchNote(c, d)}`],
+        ['What is the last Apache version of CockroachDB?', `Counting conversions, ${tagUpTo(c, n)} is the newest in the table whose Change Date has passed (${n.changeDate}), so it is ${cl(n)} now for files under the BUSL default. The ${w.map((r) => `v${ver(r.tag)}`).join(' and ')} tags follow on ${w.map((r) => r.changeDate).join(' and ')}. Patch tags from ${c.patchCsl.map((r) => `v${ver(r.tag)}`).join(' and ')} are the CockroachDB Software License and do not convert. Before the switch, ${ver(c.busl[0].tag)} is the oldest BUSL tag in the table; older tags such as v19.1.0 have a different root notice that this tool does not read yet, so check that file by hand.`],
+        ['Will CockroachDB 24.3 and later become Apache 2.0?', `The LICENSE at v${ver(s.tag)} (${s.published}) and at the newest tag in the table, v${ver(l.tag)} (${l.published}), is the CockroachDB Software License. The tool finds no Change Date or Change License in it, so nothing in that file converts on a date. ${patchNote(c, d)}`],
+        ['Does the Change Date cover all of CockroachDB?', `It covers files whose header names no other license. The root notice names the BSL as the per-file default and also names other licenses (such as CCL, MIT and BSD) for some files, and official binaries may include code under those. Check the header of the file you care about. This page is information, not legal advice.`],
+        ['Why is the release date a commit date?', `The cockroachdb/cockroach repository publishes no GitHub releases, so the date shown is the date of the tagged commit. With a fixed Change Date it only matters if the fourth anniversary would come first, which is not the case for any BUSL line in the table.`],
+      ]; } },
 ];
 
 // Rows of the BUSL table: [project key in intent-data.json, tag]
 const BUSL_ROWS = [['terraform', 'v1.6.0'], ['vault', 'v1.15.0'], ['consul', 'v1.17.0'], ['consul', 'v1.20.0'], ['nomad', 'v1.7.0'], ['nomad', 'v1.9.0'],
-  ['packer', 'v1.10.0'], ['boundary', 'v0.14.0'], ['maxscale', 'maxscale-23.08.1'], ['maxscale', 'maxscale-24.02.8']];
-const PROJ = { terraform: 'Terraform', vault: 'Vault', consul: 'Consul', nomad: 'Nomad', packer: 'Packer', boundary: 'Boundary', maxscale: 'MariaDB MaxScale' };
+  ['packer', 'v1.10.0'], ['boundary', 'v0.14.0'], ['maxscale', 'maxscale-23.08.1'], ['maxscale', 'maxscale-24.02.8'], ['cockroach', 'v24.1.0']];
+const PROJ = { terraform: 'Terraform', vault: 'Vault', consul: 'Consul', nomad: 'Nomad', packer: 'Packer', boundary: 'Boundary', maxscale: 'MariaDB MaxScale', cockroach: 'CockroachDB' };
 // Short name of the Change License as written in the LICENSE
-export const cl = (r) => /General Public License/i.test(r.changeLicense || '') && /2 or later|2\.0 or later|2 or any later/i.test(r.changeLicense) ? 'GPL 2.0 or later' : r.changeLicense === 'MPL-2.0' ? 'MPL 2.0' : String(r.changeLicense || '');
+export const cl = (r) => /General Public License/i.test(r.changeLicense || '') && /2 or later|2\.0 or later|2 or any later/i.test(r.changeLicense) ? 'GPL 2.0 or later' : r.changeLicense === 'MPL-2.0' ? 'MPL 2.0' : r.changeLicense === 'Apache-2.0' ? 'Apache 2.0' : String(r.changeLicense || '');
 function bt(d) {
   return `<div class="table-wrap"><table>
 <caption>Read from the LICENSE file at each tag on ${esc(d.fetchedAt)}. Release date = earliest of the GitHub release and the tagged commit.</caption>
 <thead><tr><th scope="col">Project</th><th scope="col">Version</th><th scope="col">Released</th><th scope="col">Change Date</th><th scope="col">Why that date</th><th scope="col">Change License</th><th scope="col">Proof</th></tr></thead>
 <tbody>
 ${BUSL_ROWS.map(([k, t]) => { const r = row(d, k, t);
-    return `<tr><td>${esc(PROJ[k])}</td><td>${esc(ver(t.replace(/^maxscale-/, '')))}</td><td><a href="${hu(r.publishedSource)}">${esc(r.published)}</a></td><td>${esc(r.changeDate)}${r.licenseOnFetchDate === r.changeLicense ? ' (converted)' : ''}</td><td>${r.rule === 'fixed' ? 'fixed date in LICENSE' : r.rule === 'whichever-first' ? '4th anniversary came first' : '4 years after release'}</td><td>${esc(cl(r))}</td><td><a class="proof" href="${hu(r.proof)}">LICENSE</a></td></tr>`; }).join('\n')}
+    return `<tr><td>${esc(PROJ[k])}</td><td>${esc(ver(t.replace(/^maxscale-/, '')))}</td><td><a href="${hu(r.publishedSource)}">${esc(r.published)}</a></td><td>${esc(r.changeDate)}${r.licenseOnFetchDate === r.changeLicense ? ' (converted)' : ''}</td><td>${r.rule === 'fixed' ? `fixed date in ${r.noticeFile ? esc(filePath(r)) : 'LICENSE'}` : r.rule === 'whichever-first' ? '4th anniversary came first' : '4 years after release'}</td><td>${esc(cl(r))}</td><td><a class="proof" href="${hu(r.proof)}">${r.noticeFile ? esc(filePath(r)) : 'LICENSE'}</a></td></tr>`; }).join('\n')}
 </tbody>
 </table></div>`;
+}
+
+// CockroachDB rows split by what the license file at the tag says
+function crdb(d) {
+  const rs = sorted(d, 'cockroach'), busl = rs.filter((r) => r.license === 'BUSL-1.1');
+  const past = (r) => r.changeDate <= d.fetchedAt; // the tool's own effective date (fixed date or 4th anniversary, whichever first)
+  const x0 = (r) => /\.0$/.test(r.tag), line = (r) => ver(r.tag).split('.').slice(0, 2).join('.');
+  const lines = busl.filter(x0), buslLines = new Set(busl.map(line)), allCsl = rs.filter((r) => r.license === 'LicenseRef-CockroachDB-Software-License');
+  return { rs, busl, done: lines.filter(past), wait: lines.filter((r) => !past(r)),
+    // newer lines under the CockroachDB Software License, and later patch tags of BUSL lines that switched to it
+    csl: allCsl.filter((r) => !buslLines.has(line(r))), patchCsl: allCsl.filter((r) => buslLines.has(line(r))),
+    lastBusl: (r) => busl.filter((b) => line(b) === line(r) && b !== r).at(-1) };
+}
+// "the v23.2.0 tag (patches up to v23.2.15)"
+const tagUpTo = (c, r) => { const p = c.lastBusl(r); return `the v${ver(r.tag)} tag${p ? ` (patches up to v${ver(p.tag)})` : ''}`; };
+// Later patch tags of the BUSL lines that carry the CockroachDB Software License (from the tool's own rows)
+const patchNote = (c, d) => c.patchCsl.length ? `Later patch tags of the BUSL lines carry the CockroachDB Software License too: ${c.patchCsl.map((r) => `v${ver(r.tag)}`).join(' and ')} onward (LICENSE at the tag, checked ${d.fetchedAt}), while ${c.patchCsl.map((r) => c.lastBusl(r)).filter(Boolean).map((r) => `v${ver(r.tag)}`).join(' and ')} are still BUSL. Check your exact tag.` : '';
+const CSL_ABBR = '<abbr title="CockroachDB Software License">CockroachDB SL</abbr>';
+const filePath = (r) => String(r.proof).split(`/${r.tag}/`)[1] || 'LICENSE';
+function ct(d) {
+  const c = crdb(d), sc = c.busl[0]?.scope;
+  return `<p>Read from the license file at each tag on ${esc(d.fetchedAt)}. Released = date of the tagged commit (no GitHub releases in this repository).</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Version</th><th scope="col">Change Date</th><th scope="col">License after</th><th scope="col">License at tag</th><th scope="col">Released</th><th scope="col">Proof</th></tr></thead>
+<tbody>
+${c.rs.map((r) => { const done = r.changeDate && r.changeDate <= d.fetchedAt;
+    const lic = r.license === 'LicenseRef-CockroachDB-Software-License' ? CSL_ABBR : esc(nm(r.license) || 'not recognised');
+    return `<tr><td>${esc(ver(r.tag))}</td><td>${r.changeDate ? `${esc(r.changeDate)}${done ? ' (passed)' : ''}` : 'none'}</td><td>${r.changeLicense ? esc(cl(r)) : 'no change'}</td><td>${lic}${r.scope ? ' *' : ''}</td><td><a href="${hu(r.publishedSource)}">${esc(r.published)}</a></td><td><a class="proof" href="${hu(r.proof)}">${esc(filePath(r).split('/').pop())}</a>${r.noticeFile ? `, <a href="${hu(r.noticeFile)}">notice</a>` : ''}</td></tr>`; }).join('\n')}
+</tbody>
+</table></div>
+${sc ? `<p>* Scope of the BUSL rows, as the tool reports it: ${esc(sc)}.</p>` : ''}${d.projects.cockroach.missing.length ? `\n<p>Not shown (could not be read): ${d.projects.cockroach.missing.map((m) => esc(m.tag)).join(', ')}.</p>` : ''}`;
 }
 
 function table(d, key, mode) {
@@ -221,7 +281,7 @@ f.addEventListener('submit', async (e) => {
     const r = await lookup({ repo: d.repo.trim(), tag: d.tag.trim(), date: d.date });
     const p = document.createElement('p');
     p.innerHTML = '<strong></strong>';
-    p.firstChild.textContent = \`\${r.repo}@\${r.tag} on \${r.query_date}: \${r.license_on_date}\` + (r.change_date ? \` (Change Date \${r.change_date}, then \${r.change_license}; rule: \${r.rule})\` : '');
+    p.firstChild.textContent = \`\${r.repo}@\${r.tag} on \${r.query_date}: \${r.license_on_date}\` + (r.change_date ? \` (Change Date \${r.change_date}, then \${r.change_license}; rule: \${r.rule})\` : '') + (r.scope ? \`. Scope: \${r.scope}\` : '');
     const pre = document.createElement('pre'); pre.textContent = JSON.stringify(r, null, 2);
     out.replaceChildren(p, pre);
   } catch (err) { out.textContent = 'Could not check: ' + err.message; }

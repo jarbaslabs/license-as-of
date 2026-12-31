@@ -13,7 +13,8 @@ Live: https://license-as-of.jarbaslabs.dev (free, no key)
   [Terraform last MPL version](https://license-as-of.jarbaslabs.dev/terraform-last-mpl-version),
   [Vault](https://license-as-of.jarbaslabs.dev/vault-last-mpl-version),
   [Redis last BSD version](https://license-as-of.jarbaslabs.dev/redis-last-bsd-version),
-  [Elasticsearch last Apache version](https://license-as-of.jarbaslabs.dev/elasticsearch-last-apache-version).
+  [Elasticsearch last Apache version](https://license-as-of.jarbaslabs.dev/elasticsearch-last-apache-version),
+  [CockroachDB BUSL Change Date by version](https://license-as-of.jarbaslabs.dev/cockroachdb-busl-change-date).
 - AI Catalog: https://license-as-of.jarbaslabs.dev/.well-known/ai-catalog.json
 
 Limit: 20 lookups per minute per IP (HTTP 429 with Retry-After). Information, not legal advice.
@@ -28,6 +29,11 @@ Reads the license file at the git tag plus the tag's release date and computes t
 - Multi-license notices: "user's choice of A or B" (Redis 7.4+) and "the default throughout the repository is a dual license
   under A and B" (Elasticsearch) give `spdx: 'A OR B'`, `licenses`, `choice`, `notice: 'choice'|'default'` and
   `exceptions` (e.g. `[{ path: 'x-pack', licenses: ['Elastic-2.0'] }]`). RSALv2 has no SPDX id: `LicenseRef-RSALv2`.
+- "Variously licensed" notices (CockroachDB): the root LICENSE points to the BSL, so the fixed paths `licenses/BSL.txt`,
+  `licenses/BSL.md` or `licenses/BUSL.txt` are read and the answer carries a `scope` (only files without another license
+  header) and `evidence.notice_file`. The CockroachDB Software License (v24.3+) is `LicenseRef-CockroachDB-Software-License`.
+- Hostile input limits: every extracted field is cut to 1000 chars before any regex, quotes to 300 chars, and `/mcp`
+  reads at most 64 KB of body (413 above, with or without `content-length`).
 
 ## Run
     npm test                                     # node --test, no dependencies (Node 20+)
@@ -58,14 +64,14 @@ GitHub calls per query (Worker, cache cold; cached a day after):
   lists the latest 5 tags: 404 `tag X not found in R` with `latest_tags` and `example`. 0 API calls.
 
 ## Site and Worker
-`npm run build` writes `dist/`: the page with an in-browser lookup, the five intent pages, sitemap, robots, llms.txt,
+`npm run build` writes `dist/`: the page with an in-browser lookup, the six intent pages, sitemap, robots, llms.txt,
 openapi.json and 404. Optional env: `CF_BEACON_TOKEN` (Cloudflare Web Analytics, cookieless) and `INDEXNOW_KEY`.
 `worker/index.js` serves `dist/` as assets plus `/api/asof` and `/mcp`; `worker/limiter.js` is the per-IP limit
 (a Durable Object, 20 per minute).
 
 ## SEO intent pages
-`/busl-change-date-checker`, `/terraform-last-mpl-version`, `/vault-last-mpl-version`, `/redis-last-bsd-version` and
-`/elasticsearch-last-apache-version` are rendered by `site/intent.mjs` from `site/intent-data.json`
+`/busl-change-date-checker`, `/terraform-last-mpl-version`, `/vault-last-mpl-version`, `/redis-last-bsd-version`,
+`/elasticsearch-last-apache-version` and `/cockroachdb-busl-change-date` are rendered by `site/intent.mjs` from `site/intent-data.json`
 (build stays offline). Refresh the data with the product's own code against the real LICENSE at each tag:
 
     node scripts/gen-intent.mjs   # ~2 GitHub API calls per tag (60/h keyless); responses cached in scripts/.cache/

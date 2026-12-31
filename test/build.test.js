@@ -136,6 +136,61 @@ test('intent pages: hostile values in intent-data.json are escaped and non-GitHu
   assert.throws(() => renderIntentPages(d3, '', ''), /bad date/);
 });
 
+test('CockroachDB BUSL Change Date page: keyword in URL/title/H1, canonical, table from intent-data with scope, sitemap, llms.txt, links', () => {
+  const d = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url)));
+  const r = (t) => d.projects.cockroach.rows.find((x) => x.tag === t);
+  // values produced by gen-intent.mjs (src/fetch.js + src/asof.js) against the real files on 2026-12-31
+  assert.equal(r('v23.2.0').changeDate, '2026-10-01');
+  assert.equal(r('v24.1.0').changeDate, '2027-04-01');
+  assert.equal(r('v24.2.0').changeDate, '2027-10-01');
+  assert.match(r('v24.1.0').proof, /\/v24\.1\.0\/licenses\/BSL\.txt$/);
+  assert.match(r('v24.1.0').scope, /CCL, MIT, BSD/);
+  assert.equal(r('v24.3.0').license, 'LicenseRef-CockroachDB-Software-License');
+  // late patch tags of the BUSL lines are already the CockroachDB Software License
+  assert.equal(r('v23.2.15').license, 'BUSL-1.1');
+  assert.equal(r('v23.2.16').license, 'LicenseRef-CockroachDB-Software-License');
+  assert.equal(r('v24.1.6').license, 'BUSL-1.1');
+  assert.equal(r('v24.1.7').license, 'LicenseRef-CockroachDB-Software-License');
+  const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
+  execFileSync('node', ['build.mjs', out], { env: ENV });
+  const slug = 'cockroachdb-busl-change-date', h = readFileSync(join(out, `${slug}.html`), 'utf8');
+  assert.match(h, /<title>CockroachDB license change date: BUSL Change Date by version and last Apache version \| License As-Of<\/title>/);
+  assert.ok(h.includes('<h1>CockroachDB BUSL Change Date by version, and the last Apache version</h1>'));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.match(h, /data-cf-beacon='\{"token":"[0-9a-f]{32}"\}'/);
+  assert.ok(h.includes('value="cockroachdb/cockroach"') && h.includes('value="v24.1.0"'), 'tool prefilled');
+  assert.ok(h.indexOf('<form id="f">') < h.indexOf('<table>'), 'tool above the table');
+  assert.ok(h.includes('<div class="table-wrap"><table>'));
+  assert.ok(h.includes('<th scope="col">Version</th><th scope="col">Change Date</th><th scope="col">License after</th><th scope="col">License at tag</th><th scope="col">Released</th><th scope="col">Proof</th>'));
+  const heads = h.match(/<thead>([\s\S]*?)<\/thead>/)[1].match(/<th scope="col">([^<]+)<\/th>/g).map((x) => x.replace(/<[^>]+>/g, ''));
+  assert.equal(heads[1], 'Change Date', 'Change Date is the 2nd column (answer visible on a phone)');
+  const rows = h.match(/<tbody>([\s\S]*?)<\/tbody>/)[1].match(/<tr>[\s\S]*?<\/tr>/g);
+  assert.equal(rows.length, d.projects.cockroach.rows.length);
+  assert.ok(rows.some((x) => x.startsWith('<tr><td>24.1.0</td><td>2027-04-01</td><td>Apache 2.0</td><td>BUSL 1.1 *</td>')));
+  assert.ok(rows.some((x) => x.startsWith('<tr><td>23.2.0</td><td>2026-10-01 (passed)</td><td>Apache 2.0</td><td>BUSL 1.1 *</td>')));
+  assert.ok(rows.some((x) => x.startsWith('<tr><td>24.3.0</td><td>none</td><td>no change</td><td><abbr title="CockroachDB Software License">CockroachDB SL</abbr></td>')));
+  assert.ok(rows.some((x) => x.startsWith('<tr><td>24.1.7</td><td>none</td><td>no change</td><td><abbr')), 'v24.1.7 patch row is CSL');
+  assert.ok(rows.some((x) => x.startsWith('<tr><td>23.2.15</td><td>2026-10-01 (passed)</td>')), 'v23.2.15 patch row is BUSL');
+  assert.ok(!/version line/.test(h), 'speaks of tags, not version lines');
+  const lead = h.match(/<p class="lead">([\s\S]*?)<\/p>/)[1];
+  assert.match(lead, /Later patch tags of the BUSL lines carry the CockroachDB Software License too: v23\.2\.16 and v24\.1\.7 onward/);
+  assert.ok(h.includes('23.2.0 tag (patches up to v23.2.15)'));
+  for (const x of rows) assert.match(x, /<a class="proof" href="https:\/\/raw\.githubusercontent\.com\/cockroachdb\/cockroach\/v[0-9.]+\/(LICENSE">LICENSE|licenses\/BSL\.txt">BSL\.txt)<\/a>/);
+  assert.ok(h.includes('* Scope of the BUSL rows, as the tool reports it: only source files without another license header'));
+  assert.ok(h.includes('href="/api/asof?repo=cockroachdb/cockroach') && h.includes('/mcp</code>'), 'API and MCP');
+  const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.deepEqual(ld.map((x) => x['@type']), ['WebApplication', 'FAQPage']);
+  assert.ok(ld[1].mainEntity.some((q) => /last Apache version/.test(q.name)));
+  assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`<loc>https://license-as-of.jarbaslabs.dev/${slug}</loc>`));
+  assert.ok(readFileSync(join(out, 'llms.txt'), 'utf8').includes(`(https://license-as-of.jarbaslabs.dev/${slug})`));
+  assert.ok(readFileSync(join(out, 'index.html'), 'utf8').includes(`href="/${slug}"`), 'home links here');
+  const busl = readFileSync(join(out, 'busl-change-date-checker.html'), 'utf8');
+  assert.ok(busl.includes(`href="/${slug}"`) && h.includes('href="/busl-change-date-checker"'), 'BUSL checker <-> CockroachDB');
+  assert.ok(busl.includes('<td>CockroachDB</td><td>24.1.0</td>'), 'BUSL table has the CockroachDB row');
+  const crow = busl.match(/<tr><td>CockroachDB<\/td>[\s\S]*?<\/tr>/)[0];
+  assert.ok(crow.includes('fixed date in licenses/BSL.txt') && crow.includes('href="https://raw.githubusercontent.com/cockroachdb/cockroach/v24.1.0/licenses/BSL.txt">licenses/BSL.txt</a>'), 'CockroachDB row points to licenses/BSL.txt');
+});
+
 test('build without env vars: no beacon, no key file, no placeholder left', () => {
   const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
   const env = { ...process.env }; delete env.CF_BEACON_TOKEN; delete env.INDEXNOW_KEY;

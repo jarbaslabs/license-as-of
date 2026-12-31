@@ -267,3 +267,47 @@ test('git symlink LICENSE is followed once (MaxScale LICENSE.TXT -> licenses/LIC
   assert.equal(c.text, 'A');
   assert.ok(!seen.includes('https://raw.githubusercontent.com/m/x/t3/B'));
 });
+
+test('root LICENSE notice naming BSL as default follows licenses/BSL.txt (CockroachDB v23.1); scope + notice quote in answer', async () => {
+  const { bslPointer, fetchFacts, answer } = await import('../src/fetch.js');
+  const NOTICE = 'Source code in this repository is variously licensed under the Business Source\nLicense 1.1 (BSL), the CockroachDB Community License (CCL), the MIT license, and\nBSD-style licenses. A copy of each license can be found in the licenses\ndirectory. Source code in a given file is licensed under the BSL and the\ncopyright belongs to The Cockroach Authors unless otherwise noted at the\nbeginning of the file.\n';
+  const BSL = 'Business Source License 1.1\n\nParameters\n\nLicensor: Cockroach Labs, Inc.\nLicensed Work: CockroachDB 23.1\nChange Date:          2026-04-01\n\nChange License:       Apache License, Version 2.0\n';
+  assert.match(bslPointer(NOTICE), /^Source code in a given file is licensed under the BSL/);
+  assert.equal(bslPointer(BSL), null);
+  assert.equal(bslPointer(F.mit), null);
+  assert.equal(bslPointer('licensed under the BSL unless otherwise noted.'), null); // not a 'variously licensed' notice
+  assert.match(bslPointer('Source code in this repository is variously licensed under the BSL, the CCL and others. Source code in a given file is licensed under the BSL unless otherwise noted at the beginning of the file.'), /given file/); // v24.1/v24.2 form
+  const seen = [];
+  const f = async (u) => {
+    seen.push(String(u));
+    const m = { 'https://raw.githubusercontent.com/c/r/v1/LICENSE': NOTICE, 'https://raw.githubusercontent.com/c/r/v1/licenses/BSL.txt': BSL,
+      'https://raw.githubusercontent.com/c/r/v2/LICENSE': NOTICE }[String(u)];
+    return m ? new Response(m) : new Response('', { status: 404 });
+  };
+  const facts = await fetchFacts({ repo: 'c/r', tag: 'v1', published: '2023-05-08' }, f);
+  assert.equal(facts.lic.url, 'https://raw.githubusercontent.com/c/r/v1/licenses/BSL.txt');
+  const before = answer(facts, '2026-03-31'), after = answer(facts, '2026-04-01');
+  assert.equal(before.spdx, 'BUSL-1.1'); assert.equal(after.spdx, 'Apache-2.0'); assert.equal(after.change_date, '2026-04-01');
+  assert.match(after.scope, /only source files without another license header/);
+  assert.equal(after.evidence.notice_file, 'https://raw.githubusercontent.com/c/r/v1/LICENSE');
+  assert.match(after.evidence.quotes[0], /unless otherwise noted/);
+  // BSL text missing in licenses/: keep the notice (unknown), no guessing.
+  const miss = answer(await fetchFacts({ repo: 'c/r', tag: 'v2', published: '2023-05-08' }, f), '2026-12-31');
+  assert.equal(miss.family, 'unknown'); assert.equal(miss.scope, undefined);
+  assert.ok(seen.every((u) => !/licenses\/(?!BSL\.txt|BSL\.md|BUSL\.txt)/.test(u))); // only fixed candidate paths
+});
+
+test('CockroachDB Software License (v24.3+) is a permanent proprietary license', () => {
+  const p = parseLicense('CockroachDB Software License\n\nAcceptance\n\nThis Agreement sets forth the terms...\n');
+  assert.equal(p.family, 'permanent'); assert.equal(p.spdx, 'LicenseRef-CockroachDB-Software-License');
+});
+
+test('bslPointer stays linear on hostile 4000-char notices (ReDoS)', async () => {
+  const { bslPointer } = await import('../src/fetch.js');
+  const bad = ['variously licensed ' + 'licensed under the BSL '.repeat(85) + 'unless otherwise noted '.repeat(85),
+    'business source license 1.1' + ' \n'.repeat(1900) + 'x', 'variously licensed ' + 'licensed under the BSL unless otherwise noted '.repeat(80)];
+  const t0 = Date.now();
+  for (const s of bad) assert.equal(bslPointer(s.slice(0, 4000)), null);
+  assert.ok(Date.now() - t0 < 200, `took ${Date.now() - t0} ms`);
+  assert.equal(bslPointer('Variously licensed. Code here is licensed under the BSL unless otherwise noted. Bye.'), 'Code here is licensed under the BSL unless otherwise noted.');
+});

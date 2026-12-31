@@ -18,6 +18,7 @@ const SPDX_NAMES = [
 
 export function nameToSpdx(name) {
   if (!name) return null;
+  name = String(name).slice(0, 1000);
   for (const [re, id] of SPDX_NAMES) if (re.test(name)) return id;
   return null;
 }
@@ -44,7 +45,8 @@ function field(text, name) {
   // "Change Date:   2027-04-01" possibly continued on the next indented line(s).
   const re = new RegExp(`^[ \\t>*_-]*${name}[*_]*[ \\t]*:[*_]*[ \\t]*(.+(?:\\n[ \\t]{2,}\\S.*)*)`, 'im');
   const m = re.exec(text);
-  return m ? m[1].replace(/\s+/g, ' ').trim() : null;
+  // Capped: the value feeds [^\n]* regexes (nameToSpdx), quadratic on a hostile 256 KB 'gpl gpl ...' line (49 s CPU).
+  return m ? m[1].slice(0, 1000).replace(/\s+/g, ' ').trim() : null;
 }
 
 function yearsIn(s) {
@@ -61,7 +63,7 @@ function ordinalAnniversary(s) {
 function quote(text, needle) {
   if (!needle) return null;
   const line = text.split('\n').find((l) => l.includes(needle));
-  return line ? line.trim() : null;
+  return line ? line.trim().slice(0, 300) : null; // a hostile 256 KB line would otherwise be echoed in every answer
 }
 
 // Identify the license family and its conversion parameters from text.
@@ -188,6 +190,8 @@ function detectPlain(h) {
     [/redistribution and use in source and binary forms/i, () => (/neither the name/i.test(h) ? 'BSD-3-Clause' : 'BSD-2-Clause')],
     [/this is free and unencumbered software/i, () => 'Unlicense'],
     [/^\s*isc license/im, () => 'ISC'],
+    // Proprietary, no conversion (CockroachDB v24.3+ root LICENSE, checked 31/12).
+    [/^\s*cockroachdb software license\s*$/im, () => 'LicenseRef-CockroachDB-Software-License'],
   ];
   let best = null;
   for (const [re, id] of rules) {

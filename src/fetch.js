@@ -87,6 +87,38 @@ export function symlinkTarget(path, text) {
   return out.length ? out.join('/') : null;
 }
 
+// Root LICENSE that is only a notice pointing at a BUSL text in licenses/ (CockroachDB up to v24.2, checked 31/12:
+// v24.1/v24.2 drop the 'licenses directory' sentence, so the marker is 'variously licensed'. "Source code in a given file is licensed under the BSL ... unless otherwise noted"). Fixed candidate paths only:
+// nothing from the (untrusted) notice text becomes a path.
+const POINTER_PATHS = ['licenses/BSL.txt', 'licenses/BSL.md', 'licenses/BUSL.txt'];
+export function bslPointer(text) {
+  const t = String(text || '');
+  // No nested/adjacent quantifiers here (repo text is hostile): the old [^.]*...[^.]* and \s*\n\s*\n?\s* forms took
+  // 20 s of CPU on a crafted 4000-char LICENSE. One sentence at a time, single-quantifier searches only.
+  if (t.length > 4000) return null;
+  const flat = t.replace(/\s+/g, ' ');
+  if (/business source license 1\.1 parameters/i.test(flat) || !/\bvariously licensed\b/i.test(flat)) return null;
+  const parts = flat.split('.');
+  for (let i = 0; i < parts.length - 1; i++) { // the last part has no closing period
+    const s = parts[i], at = s.search(/\blicensed under the (?:BSL|BUSL|Business Source License)\b/i);
+    if (at >= 0 && /\bunless otherwise noted/i.test(s.slice(at))) return (s + '.').trim().slice(0, 300);
+  }
+  return null;
+}
+
+async function followPointer(repo, tag, found, f) {
+  const quote = bslPointer(found.text);
+  if (!quote) return found;
+  for (const path of POINTER_PATHS) {
+    const url = rawUrl(repo, tag, path);
+    const r = await f(url);
+    if (!r.ok) continue;
+    const text = await readCapped(r);
+    if (/business source license/i.test(text.slice(0, 4000))) return { url, path, text, pointer: { url: found.url, path: found.path, quote } };
+  }
+  return found;
+}
+
 /** First license file found at the tag. extraPaths go first (e.g. EMQX apps/emqx_bridge_kafka/BSL.txt). */
 export async function fetchLicenseAtTag(repo, tag, extraPaths = [], f = fetch) {
   let checked = false;
@@ -96,7 +128,7 @@ export async function fetchLicenseAtTag(repo, tag, extraPaths = [], f = fetch) {
     if (r.ok) {
       const text = await readCapped(r);
       const target = symlinkTarget(path, text);
-      if (!target) return { url, path, text };
+      if (!target) return followPointer(repo, tag, { url, path, text }, f);
       // A git symlink comes out of raw.githubusercontent.com as its target path (MaxScale LICENSE.TXT ->
       // licenses/LICENSE2402.TXT, checked 31/12). Follow it once; a link to another link is not followed.
       const turl = rawUrl(repo, tag, target);
@@ -254,13 +286,17 @@ export async function lookup({ repo, tag, date, published = null, paths = [] }, 
 export async function fetchFacts({ repo, tag, published = null, paths = [], release = null }, f = fetch) {
   const lic = await fetchLicenseAtTag(repo, tag, paths, f);
   const pub = published ? { date: published, source: 'given', kind: 'given' } : await fetchTagDate(repo, tag, f, release);
-  return { repo, tag, lic: { url: lic.url, text: lic.text }, pub };
+  return { repo, tag, lic: { url: lic.url, text: lic.text, ...(lic.pointer ? { pointer: lic.pointer } : {}) }, pub };
 }
 
 /** Offline part: the answer for one date from fetched facts. */
 export function answer({ repo, tag, lic, pub }, date) {
   const ans = licenseAsOf({ text: lic.text, published: pub.date, date, source: lic.url });
-  return { repo, tag, ...ans, evidence: { ...ans.evidence, license_file: lic.url, published_source: pub.source, published_kind: pub.kind } };
+  const ev = { ...ans.evidence, license_file: lic.url, published_source: pub.source, published_kind: pub.kind };
+  if (!lic.pointer) return { repo, tag, ...ans, evidence: ev };
+  // The answer covers the repository default the root notice names; files marked otherwise (e.g. CCL) differ.
+  return { repo, tag, ...ans, scope: 'only source files without another license header: the root LICENSE notice names this as the per-file default and also names other licenses (e.g. CCL, MIT, BSD); official binaries may include code under those',
+    evidence: { ...ev, notice_file: lic.pointer.url, quotes: [lic.pointer.quote, ...ev.quotes] } };
 }
 
 // CLI: node src/fetch.js hashicorp/terraform v1.6.0 2026-12-30 [path]

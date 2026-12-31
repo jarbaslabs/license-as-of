@@ -36,6 +36,22 @@ export async function allowed(request, env, n = 1) { return (await limitStatus(r
 const LIMITED = 'rate limited: max 20 lookups per minute per IP, try again in a minute';
 
 const MAX_BATCH = 10;
+/** Request body as text, at most max bytes: a chunked upload has no content-length, so stop reading (RangeError) past max. */
+export async function readBody(request, max) {
+  if (!request.body) return '';
+  const reader = request.body.getReader(), chunks = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.length;
+    if (n > max) { reader.cancel().catch(() => {}); throw new RangeError('big'); }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(n); let o = 0;
+  for (const c of chunks) { all.set(c, o); o += c.length; }
+  return new TextDecoder().decode(all);
+}
 const MAX_BODY = 64 * 1024;
 
 export function validate(a) {
@@ -97,7 +113,8 @@ export async function cachedLookup(args, deps = {}) {
 async function tagLookup(args, { f = fetch, cache = globalThis.caches?.default } = {}, release = null) {
   const date = args.date || new Date().toISOString().slice(0, 10);
   const q = { repo: args.repo, tag: args.tag, paths: args.path ? [args.path] : [] };
-  const key = new Request(`${ORIGIN}/__cache/v2/${encodeURIComponent(JSON.stringify(q))}`);
+  // v3 (31/12): facts now follow a BSL pointer notice (CockroachDB); v2 entries hold the bare notice. Bump when fetchFacts changes what it reads.
+  const key = new Request(`${ORIGIN}/__cache/v3/${encodeURIComponent(JSON.stringify(q))}`);
   let facts = await cacheGet(cache, key);
   if (!facts) {
     facts = await fetchFacts({ ...q, release }, f);
@@ -146,7 +163,7 @@ async function mcpInner(msg, deps) {
       if (bad) return ok({ isError: true, content: [{ type: 'text', text: bad }] });
       try {
         const r = await cachedLookup(a, deps);
-        const line = (r.tag_resolved ? `tag resolved to ${r.tag_resolved} (${r.tag_resolution.how}). ` : '') + `${r.repo}@${r.tag} on ${r.query_date}: ${r.license_on_date}` + (r.change_date ? ` (Change Date ${r.change_date}, then ${r.change_license}; rule ${r.rule})` : '');
+        const line = (r.tag_resolved ? `tag resolved to ${r.tag_resolved} (${r.tag_resolution.how}). ` : '') + `${r.repo}@${r.tag} on ${r.query_date}: ${r.license_on_date}` + (r.change_date ? ` (Change Date ${r.change_date}, then ${r.change_license}; rule ${r.rule})` : '') + (r.scope ? `. Scope: ${r.scope}` : '');
         return ok({ content: [{ type: 'text', text: line + '\n\n' + UNTRUSTED + '\n' + JSON.stringify(r, null, 2) }], structuredContent: r });
       } catch (e) { return ok({ isError: true, content: [{ type: 'text', text: e.message + (e.extra && Object.keys(e.extra).length ? '\n' + JSON.stringify(e.extra) : '') }] }); }
     }
@@ -203,7 +220,7 @@ export async function handle(request, env, deps = {}) {
     if (request.method === 'GET') return json({ error: 'POST JSON-RPC here (MCP streamable HTTP). No SSE stream.' }, 405, { Allow: 'POST' });
     if (request.method !== 'POST') return json({ error: 'use POST' }, 405);
     if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'request too large' } }, 413);
-    let body; try { const t = await request.text(); if (t.length > MAX_BODY) throw new RangeError('big'); body = JSON.parse(t); }
+    let body; try { const t = await readBody(request, MAX_BODY); body = JSON.parse(t); }
     catch (e) { if (e instanceof RangeError) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'request too large' } }, 413); return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }, 400); }
     if (Array.isArray(body) && (!body.length || body.length > MAX_BATCH)) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: `batch must have 1 to ${MAX_BATCH} requests` } }, 400);
     const calls = (Array.isArray(body) ? body : [body]).filter((m) => m && typeof m === 'object' && m.method === 'tools/call' && m.id !== undefined).length;

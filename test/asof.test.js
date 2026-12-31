@@ -174,3 +174,22 @@ test('Elasticsearch root notice: repository default plus the x-pack exception', 
   assert.equal(b.spdx, 'AGPL-3.0-only OR SSPL-1.0 OR Elastic-2.0');
   assert.deepEqual(b.exceptions, [{ path: 'x-pack', licenses: ['Elastic-2.0'] }]);
 });
+
+test('hostile Change License / Change Date values stay linear (ReDoS in nameToSpdx, 31/12)', () => {
+  const H = 'Business Source License 1.1\n\nChange Date: 2027-01-01\nChange License: ';
+  const t0 = Date.now();
+  for (const w of ['gpl ', 'agpl ', 'gnu general public license ', 'lgpl ']) {
+    const r = licenseAsOf({ text: H + w.repeat(Math.ceil(256 * 1024 / w.length)), published: '2023-01-01', date: '2026-12-31' });
+    assert.equal(r.family, 'BUSL');
+  }
+  nameToSpdx('agpl '.repeat(65536));
+  assert.ok(Date.now() - t0 < 1000, `took ${Date.now() - t0} ms`);
+  // Real values still parse.
+  assert.equal(parseLicense(H + 'Mozilla Public License, version 2.0\n').changeLicense, 'MPL-2.0');
+});
+
+test('evidence quotes are capped (a 256 KB hostile line is not echoed back)', () => {
+  const r = licenseAsOf({ text: 'Business Source License 1.1\nChange Date: 2027-01-01 ' + 'x'.repeat(256 * 1024) + '\n', published: '2023-01-01', date: '2026-12-31' });
+  assert.ok(r.evidence.quotes.every((q) => q.length <= 300));
+  assert.ok(JSON.stringify(r).length < 5000);
+});

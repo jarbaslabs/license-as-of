@@ -32,7 +32,8 @@ const PROJECTS = {
   nomad: { repo: 'hashicorp/nomad', tags: ['v1.7.0', 'v1.9.0'], noLatest: true },
   packer: { repo: 'hashicorp/packer', tags: ['v1.10.0'], noLatest: true },
   boundary: { repo: 'hashicorp/boundary', tags: ['v0.14.0'], noLatest: true },
-  cockroach: { repo: 'cockroachdb/cockroach', tags: ['v22.2.0', 'v23.1.0'], noLatest: true },
+  // /cockroachdb-busl-change-date: GitHub has no releases for this repo, so the newest tag is listed by hand (tags.atom, 31/12)
+  cockroach: { repo: 'cockroachdb/cockroach', tags: ['v19.2.0', 'v20.1.0', 'v21.2.0', 'v22.1.0', 'v22.2.0', 'v23.1.0', 'v23.2.0', 'v23.2.15', 'v23.2.16', 'v24.1.0', 'v24.1.6', 'v24.1.7', 'v24.2.0', 'v24.3.0', 'v25.2.0', 'v26.2.15'], noLatest: true },
   maxscale: { repo: 'mariadb-corporation/MaxScale', tags: ['maxscale-23.08.1', 'maxscale-24.02.8'], noLatest: true,
     // LICENSE.TXT at these tags is a git symlink (its raw text is just the target path), so read the target file
     tagPaths: { 'maxscale-23.08.1': ['LICENSE2308.TXT'], 'maxscale-24.02.8': ['licenses/LICENSE2402.TXT'] } },
@@ -61,6 +62,7 @@ for (const [key, p] of Object.entries(PROJECTS)) {
       rows.push({ tag, licensor: param('Licensor'), licensedWork: param('Licensed Work'), latest: tag === latestTag, published: r.published, publishedKind: r.evidence.published_kind, publishedSource: r.evidence.published_source,
         license: r.source_license, family: r.family, changeDate: r.change_date, changeLicense: r.change_license, changeDateText: r.change_date_text || null,
         rule: r.rule, licenseOnFetchDate: r.license_on_date, proof: r.evidence.license_file,
+        scope: r.scope || null, noticeFile: r.evidence.notice_file || null,
         licenses: r.licenses || null, choice: r.choice ?? null, notice: r.notice || null, exceptions: r.exceptions || null,
         quotes: (r.evidence.quotes || []).slice(0, 3) });
       console.log(p.repo, tag, r.source_license, r.published, r.change_date || '-', r.change_license || '');
