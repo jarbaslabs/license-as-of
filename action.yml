@@ -1,0 +1,61 @@
+name: License As-Of
+description: Fail the build if a pinned GitHub dependency (repo + tag) is not under an allowed license. Shows the BUSL Change Date, with proof.
+author: Jarbas Labs
+branding:
+  icon: shield
+  color: blue
+inputs:
+  repo:
+    description: GitHub owner/name of the dependency, e.g. hashicorp/terraform
+    required: true
+  tag:
+    description: Git tag you pin, e.g. v1.6.0. Optional if date is given.
+    required: false
+    default: ""
+  date:
+    description: YYYY-MM-DD. License as of this date (default today). Without tag, the newest release on or before this date is used.
+    required: false
+    default: ""
+  path:
+    description: License file path for a subfolder (monorepos). Optional.
+    required: false
+    default: ""
+  allow:
+    description: Allowed SPDX ids, separated by commas or new lines, e.g. "MPL-2.0, Apache-2.0". Empty means report only, never fail on license.
+    required: false
+    default: ""
+  fail-on-unknown:
+    description: Fail when the license text is not recognised.
+    required: false
+    default: "false"
+  api-url:
+    description: License As-Of API base URL.
+    required: false
+    default: https://license-as-of.jarbaslabs.dev
+outputs:
+  license:
+    description: SPDX id of the license on the date (empty if unknown)
+    value: ${{ steps.check.outputs.license }}
+  proof-url:
+    description: URL of the LICENSE file at that tag
+    value: ${{ steps.check.outputs.proof-url }}
+  change-date:
+    description: BUSL Change Date (YYYY-MM-DD), empty if none
+    value: ${{ steps.check.outputs.change-date }}
+  change-license:
+    description: SPDX id the license changes to on the Change Date, empty if none
+    value: ${{ steps.check.outputs.change-license }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        LAO_REPO: ${{ inputs.repo }}
+        LAO_TAG: ${{ inputs.tag }}
+        LAO_DATE: ${{ inputs.date }}
+        LAO_PATH: ${{ inputs.path }}
+        LAO_ALLOW: ${{ inputs.allow }}
+        LAO_FAIL_ON_UNKNOWN: ${{ inputs.fail-on-unknown }}
+        LAO_API_URL: ${{ inputs.api-url }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

@@ -1,0 +1,50 @@
+name: self-test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: terraform v1.5.7 is MPL-2.0 (passes)
+        id: ok
+        uses: ./
+        with:
+          repo: hashicorp/terraform
+          tag: v1.5.7
+          allow: MPL-2.0, Apache-2.0
+      - name: terraform v1.6.0 with allow MPL-2.0 (must fail)
+        id: busl
+        continue-on-error: true
+        uses: ./
+        with:
+          repo: hashicorp/terraform
+          tag: v1.6.0
+          allow: MPL-2.0
+      - name: report only, shows the Change Date
+        id: info
+        uses: ./
+        with:
+          repo: hashicorp/terraform
+          tag: v1.6.0
+      - name: check outcomes and outputs
+        env:
+          OK_LIC: ${{ steps.ok.outputs.license }}
+          BUSL_OUTCOME: ${{ steps.busl.outcome }}
+          INFO_LIC: ${{ steps.info.outputs.license }}
+          INFO_CD: ${{ steps.info.outputs.change-date }}
+          INFO_CL: ${{ steps.info.outputs.change-license }}
+        run: |
+          set -e
+          test "$OK_LIC" = "MPL-2.0"
+          test "$BUSL_OUTCOME" = "failure"
+          test "$INFO_LIC" = "BUSL-1.1"
+          test "$INFO_CD" = "2027-10-04"
+          test "$INFO_CL" = "MPL-2.0"
+          echo "self-test passed"

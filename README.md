@@ -49,6 +49,50 @@ Reads the license file at the git tag plus the tag's release date and computes t
 - Hostile input limits: every extracted field is cut to 1000 chars before any regex, quotes to 300 chars, and `/mcp`
   reads at most 64 KB of body (413 above, with or without `content-length`).
 
+## GitHub Action: fail the build on a license change
+
+Check the license of a pinned GitHub dependency (repo + tag) in CI, with proof. Fails if it is not in your allow list, and shows when a BUSL version turns open source (Change Date). No token, no account.
+
+Privacy: the Action sends only the repo, tag, date and path you give it to https://license-as-of.jarbaslabs.dev (no code, no token, no secrets). `v1` is the Action's version, separate from the API's.
+
+A branch name or commit id instead of a release tag gives a warning: GitHub serves commits from any fork under the parent's URLs, so only a tag proves what the owner published.
+
+```yaml
+- uses: jarbaslabs/license-as-of@v1
+  with:
+    repo: hashicorp/terraform
+    tag: v1.6.0
+    allow: MPL-2.0, Apache-2.0   # empty = report only
+```
+
+That step fails: `hashicorp/terraform@v1.6.0 is BUSL-1.1, not in allow list (MPL-2.0, Apache-2.0). It becomes MPL-2.0 on 2027-10-04.`
+
+| Input | Default | What |
+|---|---|---|
+| `repo` | required | GitHub `owner/name` |
+| `tag` | | git tag you pin, e.g. `v1.6.0` |
+| `date` | today | `YYYY-MM-DD`; without `tag`, the newest release on or before it |
+| `path` | | license file in a subfolder (monorepos) |
+| `allow` | | allowed SPDX ids, comma or line separated; empty = never fail on license |
+| `fail-on-unknown` | `false` | fail when the license text is not recognised |
+| `api-url` | `https://license-as-of.jarbaslabs.dev` | API base URL |
+
+Outputs: `license` (SPDX), `proof-url` (the LICENSE file at that tag), `change-date`, `change-license`. A short table goes to the job summary.
+
+Report only, and use the Change Date later in the job:
+
+```yaml
+- id: lic
+  uses: jarbaslabs/license-as-of@v1
+  with: { repo: hashicorp/terraform, tag: v1.6.0 }
+- env:
+    CD: ${{ steps.lic.outputs.change-date }}
+    CL: ${{ steps.lic.outputs.change-license }}
+  run: echo "BUSL until $CD, then $CL"
+```
+
+Exit codes: 1 = license not allowed (or unknown with `fail-on-unknown`), 2 = bad input or repo/tag not found, 3 = API unreachable or busy after one retry.
+
 ## Run
     npm test                                     # node --test, no dependencies (Node 20+)
     node src/fetch.js hashicorp/terraform v1.6.0 2026-12-30
