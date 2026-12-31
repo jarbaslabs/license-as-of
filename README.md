@@ -1,6 +1,8 @@
 # License As-Of
 
 [![jarbaslabs/license-as-of MCP server](https://glama.ai/mcp/servers/jarbaslabs/license-as-of/badges/score.svg)](https://glama.ai/mcp/servers/jarbaslabs/license-as-of)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-jarbaslabs-license-as-of-1b5134a9/badge.svg)](https://www.tensorblock.co/mcp/servers/github-jarbaslabs-license-as-of-1b5134a9)
+
 
 Which license did package X version Y have on date D, with proof. By Jarbas Labs.
 
