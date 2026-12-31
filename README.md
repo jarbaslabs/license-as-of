@@ -1,5 +1,7 @@
 # License As-Of
 
+[![jarbaslabs/license-as-of MCP server](https://glama.ai/mcp/servers/jarbaslabs/license-as-of/badges/score.svg)](https://glama.ai/mcp/servers/jarbaslabs/license-as-of)
+
 Which license did package X version Y have on date D, with proof. By Jarbas Labs.
 
 Live: https://license-as-of.jarbaslabs.dev (free, no key)
@@ -22,6 +24,10 @@ Live: https://license-as-of.jarbaslabs.dev (free, no key)
 Limit: 20 lookups per minute per IP (HTTP 429 with Retry-After). Information, not legal advice.
 
 Add to Claude Code: `claude mcp add --transport http license-as-of https://license-as-of.jarbaslabs.dev/mcp`
+
+## Try it on Glama
+
+The [Glama listing](https://glama.ai/mcp/servers/jarbaslabs/license-as-of) lets you browse the tool, check its quality score and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector).
 
 Reads the license file at the git tag plus the tag's release date and computes the conversion:
 - BUSL 1.1: Change Date = the fixed date in the parameters or the 4th anniversary of publication, whichever comes first
