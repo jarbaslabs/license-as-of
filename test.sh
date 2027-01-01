@@ -6,7 +6,7 @@ PASS=0; FAIL=0
 t() { # name expected_rc expected_outputs(k=v;k=v) env...
   local name="$1" want="$2" exp="$3"; shift 3
   local o s; o="$(mktemp)"; s="$(mktemp)"
-  env -i PATH="$PATH" HOME="$HOME" GITHUB_OUTPUT="$o" GITHUB_STEP_SUMMARY="$s" "$@" bash "$DIR/run.sh" >/dev/null 2>&1
+  env -i PATH="$PATH" HOME="$HOME" LAO_SELFTEST=1 GITHUB_OUTPUT="$o" GITHUB_STEP_SUMMARY="$s" "$@" bash "$DIR/run.sh" >/dev/null 2>&1
   local rc=$? ok=1
   [ "$rc" = "$want" ] || ok=0
   local kv=(); [ -n "$exp" ] && IFS=";" read -ra kv <<< "$exp"
@@ -59,7 +59,7 @@ t "api-url localhost lookalike rejected" 2 "" LAO_REPO=a/b LAO_TAG=v1 LAO_API_UR
 t "api-url with query rejected" 2 "" LAO_REPO=a/b LAO_TAG=v1 'LAO_API_URL=https://x.example/?a=b'
 # branch instead of tag: passes but warns (log + summary)
 o="$(mktemp)"; s="$(mktemp)"
-log="$(env -i PATH="$PATH" HOME="$HOME" GITHUB_OUTPUT="$o" GITHUB_STEP_SUMMARY="$s" LAO_REPO=hashicorp/terraform LAO_TAG=main bash "$DIR/run.sh" 2>&1)"; rc=$?
+log="$(env -i PATH="$PATH" HOME="$HOME" LAO_SELFTEST=1 GITHUB_OUTPUT="$o" GITHUB_STEP_SUMMARY="$s" LAO_REPO=hashicorp/terraform LAO_TAG=main bash "$DIR/run.sh" 2>&1)"; rc=$?
 if [ $rc = 0 ] && printf '%s' "$log" | grep -q '^::warning title=License As-Of::hashicorp/terraform@main: not a tag' && grep -q '| Warning |' "$s"; then PASS=$((PASS+1)); echo "ok   branch ref warns (rc=$rc)"; else FAIL=$((FAIL+1)); echo "FAIL branch ref warns (rc=$rc)"; printf '%s\n' "$log"; fi
 rm -f "$o" "$s"
 echo "pass=$PASS fail=$FAIL"

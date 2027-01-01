@@ -40,8 +40,11 @@ URL="$API/api/asof?repo=$(enc "$REPO")"
 [ -n "$LPATH" ] && URL="$URL&path=$(enc "$LPATH")"
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+# Our own self-test (this repo's CI, or test.sh) identifies itself so usage counts only real users.
+UA="license-as-of-action/1"
+if [ "${GITHUB_REPOSITORY:-}" = "jarbaslabs/license-as-of" ] || [ "${LAO_SELFTEST:-}" = "1" ]; then UA="license-as-of-action-selftest/1"; fi
 call() {
-  curl -sS --max-time 30 -A "license-as-of-action/1" -D "$TMP/h" -o "$TMP/b" -w '%{http_code}' "$URL" 2>"$TMP/e" || echo "000"
+  curl -sS --max-time 30 -A "$UA" -D "$TMP/h" -o "$TMP/b" -w '%{http_code}' "$URL" 2>"$TMP/e" || echo "000"
 }
 CODE="$(call)"
 if [ "$CODE" = "429" ] || [ "$CODE" = "503" ]; then
