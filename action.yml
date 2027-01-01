@@ -1,5 +1,5 @@
 name: License As-Of
-description: Fail the build if a pinned GitHub dependency (repo + tag) is not under an allowed license. Shows the BUSL Change Date, with proof.
+description: Fail the build if a pinned GitHub dependency (repo + tag) is not under an allowed license. Shows the BUSL Change Date.
 author: Jarbas Labs
 branding:
   icon: shield
