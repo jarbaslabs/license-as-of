@@ -5,6 +5,12 @@
 Which license did package X version Y have on date D, with proof. By Jarbas Labs.
 
 Live: https://license-as-of.jarbaslabs.dev (free, no key)
+
+**Install the MCP server in one click** (remote, no key, no account; all clients on [the install page](https://license-as-of.jarbaslabs.dev/mcp-server)):
+
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=license-as-of&config=eyJ1cmwiOiJodHRwczovL2xpY2Vuc2UtYXMtb2YuamFyYmFzbGFicy5kZXYvbWNwIn0%3D)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_MCP_server-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=license-as-of&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Flicense-as-of.jarbaslabs.dev%2Fmcp%22%7D)
+
 - JSON API: `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/terraform&tag=v1.6.0&date=2026-12-30`
   ([OpenAPI](https://license-as-of.jarbaslabs.dev/openapi.json)). Tag optional with a date:
   `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/vault&date=2023-09-01` (highest-version release
