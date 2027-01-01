@@ -519,7 +519,7 @@ ${p.how ? p.how(d) : `<p>Each BUSL 1.1 LICENSE in ${esc(p.name)} sets the Change
 ${p.extra ? p.extra(d) + '\n\n' : ''}<h2>FAQ</h2>
 ${faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join('\n')}
 
-<p>Also: ${others.map((x) => `<a href="/${x.slug}">${esc(x.h1)}</a>`).join('; ')}. Check any repository: <a href="/">License As-Of</a>.</p>
+<p>Also: ${others.map((x) => `<a href="/${x.slug}">${esc(x.h1)}</a>`).join('; ')}. Check any repository: <a href="/">License As-Of</a>. Ask Claude, Cursor or VS Code: <a href="/mcp-server">License As-Of MCP server</a>.</p>
 <p>This is information, not legal advice. Always read the quoted LICENSE text.</p>
 </main>
 <footer>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. Data checked ${d.fetchedAt}.</footer>

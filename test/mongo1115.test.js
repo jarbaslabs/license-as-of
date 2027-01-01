@@ -8,6 +8,9 @@ import { execFileSync } from 'node:child_process';
 import { licenseAsOf } from '../src/asof.js';
 import { fetchLicenseAtTag, LICENSE_PATHS, rawUrl } from '../src/fetch.js';
 
+const KEY = '0123456789abcdef0123456789abcdef';
+const ENV = { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: KEY };
+
 // First lines of LICENSE-Community.txt at r4.0.3 / r4.1.4 (AGPL notice) and r4.0.4 / r3.6.9 (SSPL v1)
 const AGPL_NOTICE = `Copyright (C) 2008-present MongoDB Inc.
 
@@ -80,7 +83,7 @@ test('MongoDB license change page: keyword, tool prefilled, table from the real 
   assert.ok(r('r3.6.8').publishedSource.endsWith('/commit/6bc9ed599c3fa164703346a22bad17e33fa913e4'), 'the tag commit, not the r3.6.8 branch');
   assert.ok(r('r4.2.0').publishedSource.endsWith('/commit/a4b751dcf51dd249c5865812b390cfd1c0129c30'), 'the tag commit, not the r4.2.0 branch');
   const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
-  execFileSync('node', ['build.mjs', out], { env: { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: '0123456789abcdef0123456789abcdef' } });
+  execFileSync('node', ['build.mjs', out], { env: ENV });
   const slug = 'mongodb-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>MongoDB license change: last AGPL version 4\.0\.3, and SSPL by version \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>MongoDB license change: last AGPL version 4.0.3 (3.6.8 on 3.6), and SSPL by version</h1>'));

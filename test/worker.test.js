@@ -224,3 +224,26 @@ test('MCP body without content-length is cut at 64 KB (streamed, 31/12)', async 
   assert.ok(sent < 200000, `read ${sent} bytes`);
   assert.equal(await readBody(new Request('https://x/', { method: 'POST', body: '{"a":"é"}' }), 64 * 1024), '{"a":"é"}');
 });
+
+test('usage counter: door, method, outcome and UA token only, never the query or IP', async () => {
+  const { uaToken, count } = await import('../worker/index.js');
+  assert.equal(uaToken('python-httpx/0.28.1'), 'python-httpx');
+  assert.equal(uaToken('Mozilla/5.0 (X11)'), 'Mozilla');
+  assert.equal(uaToken('license-as-of-action/1'), 'license-as-of-action');
+  assert.equal(uaToken(''), '(empty)');
+  assert.equal(uaToken('<script>alert(1)</script>'), 'scriptalert');
+  assert.equal(uaToken('a'.repeat(100)).length, 32);
+  const pts = [];
+  const e2 = { ...env, USO: { writeDataPoint: (p) => pts.push(p) } };
+  const ua = { headers: { 'user-agent': 'node' } };
+  await handle(req('/mcp', { method: 'POST', ...ua, body: JSON.stringify([{ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, { jsonrpc: '2.0', id: 2, method: 'tools/list' }, { jsonrpc: '2.0', method: 'notifications/initialized' }, { jsonrpc: '2.0', id: 3, method: 'evil/secret-repo' }]) }), e2, deps);
+  await handle(req('/mcp', { method: 'POST', ...ua, body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'license_as_of', arguments: { repo: 'bad' } } }) }), e2, deps);
+  await handle(req('/api/asof?repo=hashicorp/terraform&tag=v1.6.0&date=2026-12-30', ua), e2, deps);
+  await handle(req('/api/asof?repo=bad', ua), e2, deps);
+  const rows = pts.map((p) => p.blobs.join(' '));
+  assert.deepEqual(rows, ['mcp initialize ok node', 'mcp tools/list ok node', 'mcp notification none node', 'mcp other error node', 'mcp tools/call tool-error node', 'api lookup ok node', 'api lookup bad-input node']);
+  assert.ok(!JSON.stringify(pts).includes('terraform') && !JSON.stringify(pts).includes('secret-repo'));
+  // a broken binding never breaks the request
+  const e3 = { ...env, USO: { writeDataPoint: () => { throw new Error('x'); } } };
+  assert.equal((await handle(req('/api/asof?repo=hashicorp/terraform&tag=v1.6.0&date=2026-12-30'), e3, deps)).status, 200);
+});

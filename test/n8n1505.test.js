@@ -6,6 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const KEY = '0123456789abcdef0123456789abcdef';
+const ENV = { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: KEY };
+
 const CC = 'Apache-2.0 AND LicenseRef-Commons-Clause';
 
 test('n8n license page: keyword, tool prefilled, table from the real LICENSE.md, %40 proof links, .ee. exception, links', async () => {
@@ -20,7 +23,7 @@ test('n8n license page: keyword, tool prefilled, table from the real LICENSE.md,
     assert.equal(r(t).changeDate, null, t);
   }
   const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
-  execFileSync('node', ['build.mjs', out], { env: { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: '0123456789abcdef0123456789abcdef' } });
+  execFileSync('node', ['build.mjs', out], { env: ENV });
   const slug = 'n8n-sustainable-use-license', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>n8n license: Sustainable Use License since 0\.169\.0, Commons Clause before \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>n8n license by version: Sustainable Use License (fair-code) since 0.169.0, Commons Clause before</h1>'));

@@ -6,6 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const KEY = '0123456789abcdef0123456789abcdef';
+const ENV = { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: KEY };
+
 test('Consul license change page: keyword, tool prefilled, table from the real files, commit proof, links', () => {
   const d = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url)));
   const p = d.projects.consul, r = (t) => p.rows.find((x) => x.tag === t);
@@ -18,7 +21,7 @@ test('Consul license change page: keyword, tool prefilled, table from the real f
   }
   assert.equal(r('v1.17.0').changeDate, '2027-11-03');
   const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
-  execFileSync('node', ['build.mjs', out], { env: { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: '0123456789abcdef0123456789abcdef' } });
+  execFileSync('node', ['build.mjs', out], { env: ENV });
   const slug = 'consul-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>Consul license change: last MPL version 1\.16\.4, and BUSL dates by version \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>Consul license change: last MPL version 1.16.4, and when each BUSL version turns MPL 2.0</h1>'));

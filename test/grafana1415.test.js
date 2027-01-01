@@ -6,6 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const KEY = '0123456789abcdef0123456789abcdef';
+const ENV = { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: KEY };
+
 test('Grafana license change page: keyword, tool prefilled, table from the real files, commit and LICENSING.md proof, links', () => {
   const d = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url)));
   const p = d.projects.grafana, r = (t) => p.rows.find((x) => x.tag === t);
@@ -18,7 +21,7 @@ test('Grafana license change page: keyword, tool prefilled, table from the real 
     assert.equal(r(t).changeDate, null, t);
   }
   const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
-  execFileSync('node', ['build.mjs', out], { env: { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: '0123456789abcdef0123456789abcdef' } });
+  execFileSync('node', ['build.mjs', out], { env: ENV });
   const slug = 'grafana-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>Grafana license change: last Apache 2\.0 version 7\.5\.17, AGPLv3 from 8\.0 \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>Grafana license change: last Apache 2.0 version 7.5.17, and AGPLv3 from 8.0</h1>'));

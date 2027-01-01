@@ -69,12 +69,13 @@
 <p>Remote MCP server (streamable HTTP), one tool <code>license_as_of</code>:</p>
 <pre>{ "mcpServers": { "license-as-of": { "type": "http", "url": "https://license-as-of.jarbaslabs.dev/mcp" } } }</pre>
 <p>Claude Code: <code>claude mcp add --transport http license-as-of https://license-as-of.jarbaslabs.dev/mcp</code></p>
+<p>Setup for Claude, Cursor and VS Code, with a real answer: <a href="/mcp-server">License As-Of MCP server</a>.</p>
 
 <h2>How it works</h2>
-<p>Privacy. With JavaScript on, the check runs in your browser: it reads the license file and the release date straight from GitHub, and your query is not sent to us. Without JavaScript, or when you open a shared /check link, the query goes through our server, which reads the same files from GitHub and keeps only that public GitHub data in a cache for up to 1 day. We do not store who asked, and there are no cookies (the home page only counts visits). BUSL 1.1: the Change Date is the date in the parameters or the fourth anniversary of publication, whichever comes first. FSL and FCL: second anniversary.</p>
+<p>Privacy. With JavaScript on, the check runs in your browser: it reads the license file and the release date straight from GitHub, and your query is not sent to us. Without JavaScript, or when you open a shared /check link, the query goes through our server, which reads the same files from GitHub and keeps only that public GitHub data in a cache for up to 1 day. We do not store who asked, and there are no cookies (the home page only counts visits; the server (API, MCP and /check links) counts calls by type and client name, such as node or curl, without IP, repo, tag or the date you asked about). BUSL 1.1: the Change Date is the date in the parameters or the fourth anniversary of publication, whichever comes first. FSL and FCL: second anniversary.</p>
 <p>This is information, not legal advice. Always read the quoted text.</p>
 </main>
-<footer>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. MCP connector listed on <a href="https://glama.ai/mcp/connectors/dev.jarbaslabs.license-as-of/license-as-of">Glama</a>.</footer>
+<footer>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. <a href="/mcp-server">MCP server</a>. MCP connector listed on <a href="https://glama.ai/mcp/connectors/dev.jarbaslabs.license-as-of/license-as-of">Glama</a>.</footer>
 
 <script type="module" src="/home.js"></script>
 <!--BEACON-->

@@ -137,10 +137,12 @@ GitHub calls per query (Worker, cache cold; cached a day after):
 
 ## Site and Worker
 `npm run build` writes `dist/`: the page with an in-browser lookup, the twelve intent pages, sitemap, robots, llms.txt,
-openapi.json and 404. Optional env: `CF_BEACON_TOKEN` (Cloudflare Web Analytics, cookieless) and `INDEXNOW_KEY`.
+openapi.json, the `/mcp-server` install page, `_headers` (CSP with sha256 of inline scripts, nosniff, DENY, HSTS) and
+404. Optional env: `CF_BEACON_TOKEN` (Cloudflare Web Analytics, cookieless) and `INDEXNOW_KEY`.
 `worker/index.js` serves `dist/` as assets plus `/api/asof`, `/mcp` (tool with `outputSchema`) and `/check`
 (`worker/page.js`, the server-rendered form for browsers without JS; `src/home.js` is the in-browser lookup); `worker/limiter.js` is the per-IP limit
-(a Durable Object, 20 per minute).
+(a Durable Object, 20 per minute). With an Analytics Engine binding named `USO`, each call is counted as door, method
+(known MCP methods, else `other`), outcome and the first User-Agent token only: no IP, repo, tag or date. No binding, no counting.
 
 ## SEO intent pages
 `/busl-change-date-checker`, `/terraform-last-mpl-version`, `/vault-last-mpl-version`, `/redis-last-bsd-version`,

@@ -6,6 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const KEY = '0123456789abcdef0123456789abcdef';
+const ENV = { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: KEY };
+
 test('MinIO license change page: keyword, tool prefilled, table from the real files, 2025 with proof, links', () => {
   const d = JSON.parse(readFileSync(new URL('../site/intent-data.json', import.meta.url)));
   const p = d.projects.minio, r = (t) => p.rows.find((x) => x.tag === t);
@@ -17,7 +20,7 @@ test('MinIO license change page: keyword, tool prefilled, table from the real fi
     assert.equal(r(t).proof, `https://raw.githubusercontent.com/minio/minio/refs/tags/${t}/LICENSE`, t);
   }
   const out = join(mkdtempSync(join(tmpdir(), 'lao-')), 'dist');
-  execFileSync('node', ['build.mjs', out], { env: { ...process.env, CF_BEACON_TOKEN: 'fedcba9876543210fedcba9876543210', INDEXNOW_KEY: '0123456789abcdef0123456789abcdef' } });
+  execFileSync('node', ['build.mjs', out], { env: ENV });
   const slug = 'minio-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>MinIO license change: Apache 2\.0 to AGPLv3, last Apache release 2021-04-22 \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>MinIO license change: Apache 2.0 to AGPLv3, last Apache release 2021-04-22</h1>'));
