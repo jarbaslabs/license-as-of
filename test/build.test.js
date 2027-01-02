@@ -32,7 +32,7 @@ test('build writes the two SEO intent pages with tool, proof table, FAQ schema, 
     const kw = slug.split('-').slice(0, 1)[0];
     assert.match(html, new RegExp(`<title>${kw[0].toUpperCase() + kw.slice(1)} last MPL version`));
     assert.ok(html.includes(`<h1>${h1}</h1>`), `${slug} H1`);
-    assert.ok(html.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+    assert.ok(html.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
     assert.match(html, /data-cf-beacon='\{"token":"[0-9a-f]{32}"\}'/);
     assert.ok(html.includes(`value="${repo}"`), 'tool prefilled');
     assert.ok(html.indexOf('<form id="f">') < html.indexOf('<table>'), 'tool above the table');
@@ -44,7 +44,7 @@ test('build writes the two SEO intent pages with tool, proof table, FAQ schema, 
     for (const r of rows) assert.match(r, new RegExp(`<a class="proof" href="https://raw\\.githubusercontent\\.com/${repo}/v[0-9.]+/LICENSE">`));
     assert.ok(html.includes('href="/"') && html.includes(`href="/${other}"`), 'links to index and the other page');
     assert.ok(index.includes(`href="/${slug}"`), 'index links here');
-    assert.ok(sitemap.includes(`<loc>https://license-as-of.jarbaslabs.dev/${slug}</loc>`));
+    assert.ok(sitemap.includes(`<loc>https://license-as-of.factota.dev/${slug}</loc>`));
   }
 });
 
@@ -93,7 +93,7 @@ test('BUSL Change Date checker page: keyword in URL/title/H1, generated Change D
   const slug = 'busl-change-date-checker', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>BUSL Change Date checker: when does a Business Source License version convert\? \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>BUSL Change Date checker: when does a Business Source License version convert?</h1>'));
-  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
   assert.match(h, /data-cf-beacon='\{"token":"[0-9a-f]{32}"\}'/);
   assert.ok(h.includes('value="hashicorp/terraform"') && h.includes('value="v1.6.0"'), 'tool prefilled with a BUSL case');
   assert.ok(h.indexOf('<form id="f">') < h.indexOf('<table>'), 'tool above the fold');
@@ -114,7 +114,7 @@ test('BUSL Change Date checker page: keyword in URL/title/H1, generated Change D
     assert.ok(readFileSync(join(out, `${o}.html`), 'utf8').includes(`href="/${slug}"`), `${o} links back`);
   }
   assert.ok(readFileSync(join(out, 'index.html'), 'utf8').includes(`href="/${slug}"`), 'home links here');
-  assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`<loc>https://license-as-of.jarbaslabs.dev/${slug}</loc>`));
+  assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`<loc>https://license-as-of.factota.dev/${slug}</loc>`));
   assert.ok(readFileSync(join(out, 'llms.txt'), 'utf8').includes(`${slug}`));
 });
 
@@ -156,7 +156,7 @@ test('CockroachDB BUSL Change Date page: keyword in URL/title/H1, canonical, tab
   const slug = 'cockroachdb-busl-change-date', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>CockroachDB license change date: BUSL Change Date by version and last Apache version \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>CockroachDB BUSL Change Date by version, and the last Apache version</h1>'));
-  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
   assert.match(h, /data-cf-beacon='\{"token":"[0-9a-f]{32}"\}'/);
   assert.ok(h.includes('value="cockroachdb/cockroach"') && h.includes('value="v24.1.0"'), 'tool prefilled');
   assert.ok(h.indexOf('<form id="f">') < h.indexOf('<table>'), 'tool above the table');
@@ -194,8 +194,8 @@ test('CockroachDB BUSL Change Date page: keyword in URL/title/H1, canonical, tab
   const ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
   assert.deepEqual(ld.map((x) => x['@type']), ['WebApplication', 'FAQPage']);
   assert.ok(ld[1].mainEntity.some((q) => /last Apache version/.test(q.name)));
-  assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`<loc>https://license-as-of.jarbaslabs.dev/${slug}</loc>`));
-  assert.ok(readFileSync(join(out, 'llms.txt'), 'utf8').includes(`(https://license-as-of.jarbaslabs.dev/${slug})`));
+  assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`<loc>https://license-as-of.factota.dev/${slug}</loc>`));
+  assert.ok(readFileSync(join(out, 'llms.txt'), 'utf8').includes(`(https://license-as-of.factota.dev/${slug})`));
   assert.ok(readFileSync(join(out, 'index.html'), 'utf8').includes(`href="/${slug}"`), 'home links here');
   const busl = readFileSync(join(out, 'busl-change-date-checker.html'), 'utf8');
   assert.ok(busl.includes(`href="/${slug}"`) && h.includes('href="/busl-change-date-checker"'), 'BUSL checker <-> CockroachDB');
@@ -258,7 +258,7 @@ test('Akka license change page: keyword in URL/title/H1, tool prefilled, table l
   const slug = 'akka-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>Akka license change: BUSL Change Date by version and last Apache 2\.0 version \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>Akka license change: BUSL Change Date by version, and the last Apache 2.0 version</h1>'));
-  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
   assert.match(h, /data-cf-beacon='\{"token":"[0-9a-f]{32}"\}'/);
   assert.ok(h.includes('action="/check"') && h.includes('value="akka/akka-core"') && h.includes('value="v2.7.0"'), 'tool prefilled');
   assert.ok(h.indexOf('<form id="f"') < h.indexOf('<table>'), 'tool above the table');
@@ -276,8 +276,8 @@ test('Akka license change page: keyword in URL/title/H1, tool prefilled, table l
   const qs = ld[1].mainEntity.map((x) => x.name);
   for (const want of ['What is the last Apache 2.0 version of Akka?', 'Is Akka 2.7 Apache 2.0 now?', 'When does Akka 2.x become Apache 2.0?', 'Is Akka.NET under the same license?']) assert.ok(qs.includes(want), want);
   assert.ok(!/legal advice\./.test(h) || h.includes('information, not legal advice'), 'no legal advice tone');
-  assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`<loc>https://license-as-of.jarbaslabs.dev/${slug}</loc>`));
-  assert.ok(readFileSync(join(out, 'llms.txt'), 'utf8').includes(`(https://license-as-of.jarbaslabs.dev/${slug})`));
+  assert.ok(readFileSync(join(out, 'sitemap.xml'), 'utf8').includes(`<loc>https://license-as-of.factota.dev/${slug}</loc>`));
+  assert.ok(readFileSync(join(out, 'llms.txt'), 'utf8').includes(`(https://license-as-of.factota.dev/${slug})`));
   assert.ok(readFileSync(join(out, 'index.html'), 'utf8').includes(`href="/${slug}"`), 'home links here');
   const busl = readFileSync(join(out, 'busl-change-date-checker.html'), 'utf8');
   assert.ok(busl.includes(`href="/${slug}"`) && h.includes('href="/busl-change-date-checker"'), 'BUSL checker <-> Akka');

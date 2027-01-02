@@ -27,7 +27,7 @@ test('n8n license page: keyword, tool prefilled, table from the real LICENSE.md,
   const slug = 'n8n-sustainable-use-license', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>n8n license: Sustainable Use License since 0\.169\.0, Commons Clause before \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>n8n license by version: Sustainable Use License (fair-code) since 0.169.0, Commons Clause before</h1>'));
-  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
   assert.ok(h.includes('value="n8n-io/n8n"') && h.includes('value="n8n@0.168.2"'), 'tool prefilled');
   assert.ok(h.includes('"@type":"WebApplication"') && h.includes('"@type":"FAQPage"'));
   assert.match(h, /data-cf-beacon=/);

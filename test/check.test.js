@@ -8,7 +8,7 @@ import * as F from './fixtures.js';
 
 const HOME = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const env = { ASSETS: { fetch: async () => new Response(HOME, { headers: { 'Content-Type': 'text/html' } }) } };
-const req = (p) => new Request('https://license-as-of.jarbaslabs.dev' + p);
+const req = (p) => new Request('https://license-as-of.factota.dev' + p);
 const MPL = `Copyright (c) 2014 HashiCorp, Inc.\n\nMozilla Public License, version 2.0\n\n1. Definitions\n`;
 const EVIL = `<script>alert(1)</script> "quoted" & 'x' <img src=x onerror=alert(2)>\n\nPermission is hereby granted, free of charge, to any person\n`;
 const rel = (tag, published) => ({ tag_name: tag, published_at: `${published}T12:00:00Z`, created_at: `${published}T08:00:00Z`, html_url: `https://github.com/hashicorp/vault/releases/tag/${tag}`, draft: false, prerelease: false });
@@ -42,7 +42,7 @@ test('GET /check without JS: 200 HTML, result above the form, form filled, noind
   assert.match(r.headers.get('x-robots-tag'), /noindex/);
   const { h, main } = await body(r);
   assert.match(h, /<meta name="robots" content="noindex, follow">/);
-  assert.match(h, /<link rel="canonical" href="https:\/\/license-as-of\.jarbaslabs\.dev\/">/);
+  assert.match(h, /<link rel="canonical" href="https:\/\/license-as-of\.factota\.dev\/">/);
   assert.match(h, /<title>hashicorp\/terraform@v1\.6\.0 on 2026-12-30: BUSL-1\.1 \| License As-Of<\/title>/);
   assert.match(main, /<h2 id="rh">hashicorp\/terraform@v1\.6\.0 on 2026-12-30: BUSL-1\.1<\/h2>/);
   assert.match(main, /Change Date: <strong>2027-10-04<\/strong> \(not yet\), then MPL-2\.0/);
@@ -137,7 +137,7 @@ test('/check works with a broken assets binding (fallback page) and refuses POST
   assert.equal(r.status, 200);
   const h = await r.text();
   assert.match(h, /noindex/); assert.match(h, /BUSL-1\.1/); assert.match(h, /action="\/check"/);
-  assert.equal((await handle(new Request('https://license-as-of.jarbaslabs.dev/check', { method: 'POST' }), env, { f })).status, 405);
+  assert.equal((await handle(new Request('https://license-as-of.factota.dev/check', { method: 'POST' }), env, { f })).status, 405);
 });
 
 test('home: with JS the check runs in the browser (/home.js), /check only without JS; tag not required', () => {

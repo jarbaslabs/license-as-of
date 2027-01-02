@@ -1,12 +1,14 @@
 // Server-rendered result page for GET /check (works without JavaScript). Pure functions: no I/O.
 // Everything that comes from the query string or from GitHub (tag names, quotes, how, messages) is hostile: esc() it.
-const ORIGIN = 'https://license-as-of.jarbaslabs.dev';
+const ORIGIN = 'https://license-as-of.factota.dev';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** Only GitHub https links become hrefs; anything else is shown as text. */
 const GH = /^https:\/\/(raw\.githubusercontent\.com|github\.com|api\.github\.com)\/[A-Za-z0-9_.~%\/+@-]*$/;
 const link = (url, text) => (typeof url === 'string' && GH.test(url) ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
 const TAGLIKE = /^[A-Za-z0-9_.+\/@-]{1,120}$/;
+// Heading of an error page: echo repo/tag only when shaped like one (free text from a crafted link is not shown).
+const SHOWN_REPO = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 /** Same-site link to /check with these fields (URLSearchParams encodes; esc() for the attribute). */
 export function checkUrl(a) {
   const p = new URLSearchParams();
@@ -87,7 +89,7 @@ export function errorHtml(e, a) {
   if (st === 502) todo.push('GitHub did not answer. Try again in a minute.');
   if (!todo.length) todo.push('Try again in a minute.');
   return `<section id="result" role="alert" aria-labelledby="rh">
-<h2 id="rh">Could not check${a.repo ? ` ${esc(a.repo)}${a.tag ? `@${esc(a.tag)}` : ''}` : ''}</h2>
+<h2 id="rh">Could not check${a.repo && SHOWN_REPO.test(a.repo) ? ` ${esc(a.repo)}${a.tag && TAGLIKE.test(a.tag) ? `@${esc(a.tag)}` : ''}` : ''}</h2>
 <p id="err">${esc(msg)}</p>
 <p>${todo.join(' ')}</p>
 ${tags}

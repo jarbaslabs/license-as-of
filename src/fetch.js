@@ -9,7 +9,7 @@ export const LICENSE_PATHS = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENSE.T
 // worked changes answer; at r4.0.3 it is a short AGPL v3 notice (GNU-AGPL-3.0.txt next to it), from r4.0.4 the SSPL v1 text.
 // GNU-AGPL-3.0.txt after it: MongoDB tags before LICENSE-Community.txt existed (r3.6.8 tag, 2018-09-10) carry only that file.
 // Browsers set their own User-Agent; Node/Workers need one (some APIs refuse requests without it).
-const UA = typeof window === 'undefined' ? { 'User-Agent': 'license-as-of (Jarbas Labs)' } : {};
+const UA = typeof window === 'undefined' ? { 'User-Agent': 'license-as-of (Factota)' } : {};
 
 // Ref for a tag: refs/tags/<tag>, not the bare name. A branch named like a tag wins the bare name on
 // raw.githubusercontent.com and commits/<x>.atom (mongodb/mongo has branches r3.6.8, r4.2.0...: bare r3.6.8 = the
@@ -61,7 +61,7 @@ export function parseTagAtom(xml) {
   return out;
 }
 
-const example = (repo, tag) => `https://license-as-of.jarbaslabs.dev/api/asof?repo=${repo}&tag=${encodeURIComponent(tag)}`;
+const example = (repo, tag) => `https://license-as-of.factota.dev/api/asof?repo=${repo}&tag=${encodeURIComponent(tag)}`;
 
 /** Called only after the first license path misses (so the happy path spends nothing): does the tag exist?
  * Keyless github.com calls: commits/refs/tags/<tag>.atom ('tag'); if 404, commits/<tag>.atom ('other': a branch or
@@ -178,7 +178,9 @@ const PRE = /[-.+_](rc|alpha|beta|pre|preview|dev|snapshot|nightly)[-.]?\d*/i;
 const TAG_OK = /^[A-Za-z0-9_.+\/@-]{1,120}$/;
 // A release counts from published_at (when it became downloadable), not created_at: GitHub sets created_at from the
 // tagged commit, and Vault's ent-changelog-* releases even carry a created_at weeks after published_at (checked 31/12).
-const relDate = (r) => (typeof r.published_at === 'string' ? r.published_at : typeof r.created_at === 'string' ? r.created_at : '').slice(0, 10) || null;
+// Only an ISO date counts (a hostile repo's API mirror or a bad cache entry must not put free text in answers).
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
+const relDate = (r) => { const d = (typeof r.published_at === 'string' ? r.published_at : typeof r.created_at === 'string' ? r.created_at : '').slice(0, 10); return ISO_DAY.test(d) ? d : null; };
 // Version-like tags (v1.2.3, 7.2.4, release-1.2): when a page has any, non-version releases (ent-changelog-1.15.8) are skipped.
 const VER = /^([A-Za-z0-9_.\/-]*@)?(v|release-|rel-)?\d+(\.\d+)+$/i; // n8n@3.7.6 counts as a version (31/12)
 // n8n@1.0.0 (monorepo-style tags): the version is after the last '@', or 'n8n' would read as version 8.
@@ -323,7 +325,7 @@ export async function fetchTagDate(repo, tag, f = fetch, release = null, plain =
   ]);
   if (rel.ok) {
     const j = await rel.json();
-    if (j && typeof j.published_at === 'string') found.push({ date: j.published_at.slice(0, 10), source: j.html_url, kind: 'release' });
+    if (j && typeof j.published_at === 'string' && ISO_DAY.test(j.published_at)) found.push({ date: j.published_at.slice(0, 10), source: j.html_url, kind: 'release' });
   }
   if (atom) found.push({ date: atom.date, source: atom.source || `https://github.com/${repo}/commits/${refOf(tag, plain)}`, kind: 'commit' });
   let status = rel.status;

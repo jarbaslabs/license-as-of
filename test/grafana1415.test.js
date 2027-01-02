@@ -25,7 +25,7 @@ test('Grafana license change page: keyword, tool prefilled, table from the real 
   const slug = 'grafana-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>Grafana license change: last Apache 2\.0 version 7\.5\.17, AGPLv3 from 8\.0 \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>Grafana license change: last Apache 2.0 version 7.5.17, and AGPLv3 from 8.0</h1>'));
-  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
   assert.ok(h.includes('value="grafana/grafana"') && h.includes('value="v7.5.17"'), 'tool prefilled');
   assert.ok(h.includes('"@type":"WebApplication"') && h.includes('"@type":"FAQPage"'));
   assert.match(h, /data-cf-beacon=/);

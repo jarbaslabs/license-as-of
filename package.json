@@ -1,7 +1,7 @@
 {
   "name": "license-as-of",
   "version": "0.3.1",
-  "description": "Which license did package X version Y have on date D, with proof. By Jarbas Labs.",
+  "description": "Which license did package X version Y have on date D, with proof. By Factota.",
   "type": "module",
   "main": "src/asof.js",
   "engines": {

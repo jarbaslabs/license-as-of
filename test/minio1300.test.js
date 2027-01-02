@@ -24,7 +24,7 @@ test('MinIO license change page: keyword, tool prefilled, table from the real fi
   const slug = 'minio-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>MinIO license change: Apache 2\.0 to AGPLv3, last Apache release 2021-04-22 \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>MinIO license change: Apache 2.0 to AGPLv3, last Apache release 2021-04-22</h1>'));
-  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
   assert.ok(h.includes('value="minio/minio"') && h.includes('value="RELEASE.2021-04-22T15-44-28Z"'), 'tool prefilled');
   assert.ok(h.includes('"@type":"WebApplication"') && h.includes('"@type":"FAQPage"'));
   assert.match(h, /data-cf-beacon=/);

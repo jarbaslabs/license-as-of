@@ -7,7 +7,7 @@ import { licenseAsOf } from '../src/asof.js';
 import * as F from './fixtures.js';
 
 const env = { ASSETS: { fetch: async () => new Response('asset') } };
-const req = (p) => new Request('https://license-as-of.jarbaslabs.dev' + p);
+const req = (p) => new Request('https://license-as-of.factota.dev' + p);
 function memCache() {
   const store = new Map();
   return { store, match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => { store.set(k.url, r); } };

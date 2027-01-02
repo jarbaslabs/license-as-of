@@ -25,7 +25,7 @@ test('Consul license change page: keyword, tool prefilled, table from the real f
   const slug = 'consul-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>Consul license change: last MPL version 1\.16\.4, and BUSL dates by version \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>Consul license change: last MPL version 1.16.4, and when each BUSL version turns MPL 2.0</h1>'));
-  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
   assert.ok(h.includes('value="hashicorp/consul"') && h.includes('value="v1.16.4"'), 'tool prefilled');
   assert.ok(h.includes('"@type":"WebApplication"') && h.includes('"@type":"FAQPage"'));
   assert.match(h, /data-cf-beacon=/);

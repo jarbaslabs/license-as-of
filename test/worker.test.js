@@ -20,7 +20,7 @@ const gh = async (url) => {
 };
 const deps = { f: gh, cache: null };
 const env = { ASSETS: { fetch: async () => new Response('asset') } };
-const req = (path, init) => new Request('https://license-as-of.jarbaslabs.dev' + path, init);
+const req = (path, init) => new Request('https://license-as-of.factota.dev' + path, init);
 
 test('validate rejects bad input', () => {
   assert.equal(validate({ repo: 'hashicorp/terraform', tag: 'v1.6.0' }), null);

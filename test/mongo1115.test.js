@@ -87,7 +87,7 @@ test('MongoDB license change page: keyword, tool prefilled, table from the real 
   const slug = 'mongodb-license-change', h = readFileSync(join(out, `${slug}.html`), 'utf8');
   assert.match(h, /<title>MongoDB license change: last AGPL version 4\.0\.3, and SSPL by version \| License As-Of<\/title>/);
   assert.ok(h.includes('<h1>MongoDB license change: last AGPL version 4.0.3 (3.6.8 on 3.6), and SSPL by version</h1>'));
-  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/${slug}">`));
+  assert.ok(h.includes(`<link rel="canonical" href="https://license-as-of.factota.dev/${slug}">`));
   assert.ok(h.includes('value="mongodb/mongo"') && h.includes('value="r4.0.3"'), 'tool prefilled');
   assert.ok(h.includes('"@type":"WebApplication"') && h.includes('"@type":"FAQPage"'));
   assert.match(h, /data-cf-beacon=/);

@@ -4,7 +4,7 @@ import { isRealDate } from '../src/asof.js';
 export { Limiter } from './limiter.js';
 import { renderPage, resultHtml, errorHtml, badField } from './page.js';
 
-const ORIGIN = 'https://license-as-of.jarbaslabs.dev';
+const ORIGIN = 'https://license-as-of.factota.dev';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Mcp-Session-Id, Mcp-Protocol-Version' };
 const REPO = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 const TAG = /^[A-Za-z0-9_.+\/@-]{1,120}$/;
@@ -228,28 +228,28 @@ async function mcpInner(msg, deps) {
   }
 }
 
-// Public Ed25519 key proving dev.jarbaslabs.license-as-of/* in the official MCP Registry (HTTP auth).
+// Public Ed25519 key proving dev.factota.license-as-of/* in the official MCP Registry (HTTP auth).
 const REGISTRY_AUTH = 'v=MCPv1; k=ed25519; p=ejaMT/Pe9196doYWJ22ncHyDisrBXZjxrrMVxvJ0wIs=';
 
 // AI Catalog (github.com/Agent-Card/ai-catalog), shaped like PulseMCP's own /.well-known/ai-catalog.json and the
 // catalogs it ingests: one entry, the MCP Server Card inline (same fields as registry/server.json).
 export const AI_CATALOG = {
   specVersion: '1.0',
-  host: { displayName: 'Jarbas Labs', identifier: ORIGIN, documentationUrl: `${ORIGIN}/llms.txt` },
+  host: { displayName: 'Factota', identifier: ORIGIN, documentationUrl: `${ORIGIN}/llms.txt` },
   entries: [{
-    identifier: 'dev.jarbaslabs.license-as-of/license-as-of',
+    identifier: 'dev.factota.license-as-of/license-as-of',
     displayName: 'License As-Of',
     type: 'application/mcp-server-card+json',
     description: 'Which license a GitHub repo had at a tag on a date, with proof (BUSL/FSL/FCL change dates). Free, no key.',
     version: '0.3.1',
     data: {
       $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
-      name: 'dev.jarbaslabs.license-as-of/license-as-of',
+      name: 'dev.factota.license-as-of/license-as-of',
       title: 'License As-Of',
       description: 'Which license a GitHub repo had at a tag on a date, with proof (BUSL/FSL/FCL change dates).',
       version: '0.3.1',
       websiteUrl: ORIGIN,
-      repository: { url: 'https://github.com/jarbaslabs/license-as-of', source: 'github' },
+      repository: { url: 'https://github.com/factotalabs/license-as-of', source: 'github' },
       remotes: [{ type: 'streamable-http', url: `${ORIGIN}/mcp`, supportedProtocolVersions: VERSIONS }],
     },
   }],
@@ -258,7 +258,9 @@ export const AI_CATALOG = {
 // Usage counter (Workers Analytics Engine, dataset license_as_of_uso): which door, which call, how it ended, and the
 // User-Agent's first product token only (e.g. 'node', 'python-httpx', 'Claude-User', 'license-as-of-action'). No IP,
 // no query, no repo: it separates real tool calls from directory probes that only initialize/list. Never throws.
-const METHODS = ['initialize', 'tools/list', 'tools/call', 'ping', 'resources/list', 'resources/templates/list', 'prompts/list', 'logging/setLevel', 'completion/complete'];
+const METHODS = ['initialize', 'tools/list', 'tools/call', 'ping', 'resources/list', 'resources/templates/list', 'prompts/list', 'logging/setLevel', 'completion/complete',
+  // Other MCP spec method names (whitelist only: a client-supplied string is never stored), so 'other' means off-spec.
+  'resources/read', 'resources/subscribe', 'resources/unsubscribe', 'prompts/get', 'sampling/createMessage', 'roots/list', 'elicitation/create', 'tasks/get', 'tasks/list', 'tasks/cancel', 'tasks/result'];
 export function uaToken(ua) { const t = String(ua || '').trim().split(/[\s/;(]/)[0].replace(/[^A-Za-z0-9._-]/g, '').slice(0, 32); return t || '(empty)'; }
 export function count(env, request, door, event, outcome) {
   try {
@@ -316,7 +318,7 @@ export async function handle(request, env, deps = {}) {
 /** GET /check?repo=&tag=&date=&path=: the home form without JavaScript. Same lookup, validation and per-IP limit as
  * /api/asof, rendered into the home page (dist/index.html) with the result above the form. noindex: result pages are
  * thin and endless; canonical stays the home. No cookies, nothing stored. */
-const HTML_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src https://raw.githubusercontent.com https://api.github.com https://github.com; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+const HTML_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 async function checkPage(request, env, deps, url) {
   const base = { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': HTML_CSP };
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('use GET', { status: 405, headers: { ...base, 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET' } });
@@ -325,7 +327,8 @@ async function checkPage(request, env, deps, url) {
   let template = null;
   try { const t = await env.ASSETS.fetch(new Request(`${ORIGIN}/`)); if (t.ok) template = await t.text(); } catch {}
   const page = (status, title, section, extra = {}, invalid = null) => new Response(request.method === 'HEAD' ? null : renderPage(template, { title, section, a: { ...raw, date: a.date }, invalid }), { status, headers: { ...base, ...extra } });
-  const fail = (e, extra = {}) => page(e.status, `Could not check ${a.repo || 'the repository'}`, errorHtml(e, a), { 'Cache-Control': 'no-store', ...extra }, e.status === 400 ? (badField(e.message) || {}).field || null : null);
+  // Only a repo shaped like owner/name goes in the title: a crafted link must not put free text (phishing lines) there.
+  const fail = (e, extra = {}) => page(e.status, `Could not check ${a.repo && REPO.test(a.repo) ? a.repo : 'the repository'}`, errorHtml(e, a), { 'Cache-Control': 'no-store', ...extra }, e.status === 400 ? (badField(e.message) || {}).field || null : null);
   const bad = validate(a);
   if (bad) { count(env, request, 'check', 'lookup', 'bad-input'); return fail({ status: 400, message: bad }); }
   if (!(await allowed(request, env))) { count(env, request, 'check', 'lookup', 'limited'); return fail({ status: 429, message: LIMITED }, { 'Retry-After': '60' }); }

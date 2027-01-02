@@ -13,12 +13,12 @@ const out = join(mkdtempSync(join(tmpdir(), 'lao-mcp-')), 'dist');
 execFileSync('node', ['build.mjs', out], { env: ENV });
 const read = (f) => readFileSync(join(out, f), 'utf8');
 const html = read('mcp-server.html');
-const EP = 'https://license-as-of.jarbaslabs.dev/mcp';
+const EP = 'https://license-as-of.factota.dev/mcp';
 
 test('/mcp-server page: H1, title, canonical, endpoint, schema, beacon, no placeholder', () => {
   assert.ok(html.includes("<h1>License As-Of MCP server: check a repo's license at a tag or date from Claude, Cursor or VS Code</h1>"));
   assert.match(html, /<title>License As-Of MCP server/);
-  assert.ok(html.includes('<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/mcp-server">'));
+  assert.ok(html.includes('<link rel="canonical" href="https://license-as-of.factota.dev/mcp-server">'));
   assert.ok(html.includes(`<code>${EP}</code>`));
   assert.ok(html.includes(`claude mcp add --transport http license-as-of ${EP}`));
   assert.ok(html.includes('Add custom connector') && html.includes('Not a developer?') && html.includes('What comes back') && html.includes('Example prompts'));
@@ -28,7 +28,7 @@ test('/mcp-server page: H1, title, canonical, endpoint, schema, beacon, no place
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
   assert.deepEqual(ld.map((x) => x['@type']), ['SoftwareApplication', 'FAQPage']);
   assert.ok(ld[1].mainEntity.length >= 3);
-  assert.ok(html.includes('dev.jarbaslabs.license-as-of/license-as-of') && html.includes('https://github.com/jarbaslabs/license-as-of') && html.includes('glama.ai/mcp/connectors/'));
+  assert.ok(html.includes('dev.factota.license-as-of/license-as-of') && html.includes('https://github.com/factotalabs/license-as-of') && html.includes('glama.ai/mcp/connectors/'));
   assert.ok(html.includes('20 lookups per minute per IP'));
 });
 
@@ -52,8 +52,8 @@ test('/mcp-server tool name and params match the live worker tools/list', async 
 });
 
 test('/mcp-server is in sitemap, llms.txt, home and intent cross-links', () => {
-  assert.ok(read('sitemap.xml').includes('<loc>https://license-as-of.jarbaslabs.dev/mcp-server</loc>'));
-  assert.ok(read('llms.txt').includes('https://license-as-of.jarbaslabs.dev/mcp-server'));
+  assert.ok(read('sitemap.xml').includes('<loc>https://license-as-of.factota.dev/mcp-server</loc>'));
+  assert.ok(read('llms.txt').includes('https://license-as-of.factota.dev/mcp-server'));
   assert.ok(read('index.html').includes('href="/mcp-server"'));
   assert.ok(read('terraform-last-mpl-version.html').includes('href="/mcp-server"'));
 });

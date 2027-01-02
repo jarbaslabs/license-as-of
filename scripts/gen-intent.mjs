@@ -7,7 +7,7 @@ import { lookup, fetchLicenseAtTag } from '../src/fetch.js';
 
 const CACHE = new URL('./.cache/', import.meta.url);
 mkdirSync(CACHE, { recursive: true });
-const UA = { 'User-Agent': 'license-as-of (Jarbas Labs)' };
+const UA = { 'User-Agent': 'license-as-of (Factota)' };
 
 // fetch with a disk cache (only 200 and 404 are cached; rate-limit answers are not)
 async function cfetch(url, opts = {}) {

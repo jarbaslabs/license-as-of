@@ -4,10 +4,10 @@ import { O } from './intent.mjs';
 
 export const MCP_URL = `${O}/mcp`;
 export const SLUG = 'mcp-server';
-export const REGISTRY_NAME = 'dev.jarbaslabs.license-as-of/license-as-of';
+export const REGISTRY_NAME = 'dev.factota.license-as-of/license-as-of';
 const REGISTRY_URL = `https://registry.modelcontextprotocol.io/v0/servers?search=${REGISTRY_NAME}`;
 const GLAMA_URL = `https://glama.ai/mcp/connectors/${REGISTRY_NAME}`;
-const REPO_URL = 'https://github.com/jarbaslabs/license-as-of';
+const REPO_URL = 'https://github.com/factotalabs/license-as-of';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -50,7 +50,7 @@ export function renderMcpPage(style, beacon) {
   const ld = [
     { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'License As-Of MCP server', url, applicationCategory: 'DeveloperApplication', operatingSystem: 'Any',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description: desc, softwareVersion: '0.3.1', codeRepository: REPO_URL, sameAs: [REPO_URL, GLAMA_URL],
-      publisher: { '@type': 'Organization', name: 'Jarbas Labs', url: 'https://jarbaslabs.dev/' } },
+      publisher: { '@type': 'Organization', name: 'Factota', url: 'https://factota.dev/' } },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
   const extra = '<style>.cp{position:relative}.cp pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:4.5rem}.cp button{background:var(--bg);color:var(--fg);border:1px solid var(--mut);position:absolute;top:.3rem;right:.3rem;min-height:44px;padding:.3rem .7rem;font-size:.85rem}pre.out{white-space:pre-wrap;overflow-wrap:anywhere}ul.ex li{margin:.3rem 0}.args td,.args th{white-space:normal}.args td:last-child{min-width:12rem}.inst{display:inline-block;min-height:44px;line-height:42px;padding:0 1rem;border:1px solid var(--fg);border-radius:6px;font-weight:600;text-decoration:none;color:var(--fg);background:var(--bg);box-sizing:border-box;white-space:nowrap}.inst:hover{background:rgba(127,127,127,.12)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>';
@@ -129,14 +129,14 @@ ${pre('c-curl', CFG.curl, 'curl command')}
 <p>You do not need MCP: <a href="/">check any repo's license at a tag or date in your browser</a>, free, no signup. Ready answers: <a href="/terraform-last-mpl-version">Terraform last MPL version</a>, <a href="/vault-last-mpl-version">Vault last MPL version</a>, <a href="/redis-last-bsd-version">Redis last BSD version</a>, <a href="/busl-change-date-checker">BUSL Change Date checker</a>.</p>
 
 <h2>Listed in</h2>
-<p>Official MCP Registry: <a href="${esc(REGISTRY_URL)}"><code>${REGISTRY_NAME}</code></a>. Connector on <a href="${GLAMA_URL}">Glama</a>. Source and GitHub Action: <a href="${REPO_URL}">github.com/jarbaslabs/license-as-of</a>. JSON API: <a href="/openapi.json">OpenAPI</a>. For agents: <a href="/llms.txt">llms.txt</a>.</p>
+<p>Official MCP Registry: <a href="${esc(REGISTRY_URL)}"><code>${REGISTRY_NAME}</code></a>. Connector on <a href="${GLAMA_URL}">Glama</a>. Source and GitHub Action: <a href="${REPO_URL}">github.com/factotalabs/license-as-of</a>. JSON API: <a href="/openapi.json">OpenAPI</a>. For agents: <a href="/llms.txt">llms.txt</a>.</p>
 
 <h2>FAQ</h2>
 ${FAQ.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join('\n')}
 
 <p>This is information, not legal advice. Always read the quoted LICENSE text.</p>
 </main>
-<footer>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. MCP connector listed on <a href="${GLAMA_URL}">Glama</a>.</footer>
+<footer>By <a href="https://factota.dev/">Factota</a>. MCP connector listed on <a href="${GLAMA_URL}">Glama</a>.</footer>
 
 <p class="sr" id="cp-status" aria-live="polite"></p>
 <script type="module" src="/copy.js"></script>

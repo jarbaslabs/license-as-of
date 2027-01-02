@@ -39,7 +39,7 @@ function fakeGh() {
   return { f, calls };
 }
 const env = { ASSETS: { fetch: async () => new Response('asset') } };
-const req = (p) => new Request('https://license-as-of.jarbaslabs.dev' + p);
+const req = (p) => new Request('https://license-as-of.factota.dev' + p);
 
 test('validate: tag optional when date is given; neither gives a clear message', () => {
   assert.equal(validate({ repo: 'hashicorp/vault', date: '2023-09-01' }), null);
@@ -123,7 +123,7 @@ test('tags feed parser and /.well-known/ai-catalog.json', async () => {
   const j = await r.json();
   assert.deepEqual(j, AI_CATALOG);
   assert.equal(j.entries[0].type, 'application/mcp-server-card+json');
-  assert.equal(j.entries[0].data.remotes[0].url, 'https://license-as-of.jarbaslabs.dev/mcp');
+  assert.equal(j.entries[0].data.remotes[0].url, 'https://license-as-of.factota.dev/mcp');
 });
 
 test('missing tag: hostile tag names from the tags feed are dropped from latest_tags (security)', async () => {
@@ -178,7 +178,7 @@ test('quota spent on a date-only query: 503 with Retry-After from x-ratelimit-re
   const j = await r.json();
   assert.equal(j.retry_after_seconds, ra);
   assert.deepEqual(j.latest_tags, ['v1.17.3', 'v1.17.2']);
-  assert.equal(j.example, 'https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/terraform&tag=v1.17.2&date=2026-11-20');
+  assert.equal(j.example, 'https://license-as-of.factota.dev/api/asof?repo=hashicorp/terraform&tag=v1.17.2&date=2026-11-20');
   assert.match(j.error, /retry in \d+ s, or send tag/);
   // Without the reset header: 600 s.
   const g = async (url) => (String(url).includes('/releases?') ? new Response('', { status: 429 }) : new Response('', { status: 404 }));
@@ -217,7 +217,7 @@ test('quota 503 with hostile upstream: injected tag names dropped, forged x-lao-
   assert.equal(r.headers.get('set-cookie'), null);
   const j = await r.json();
   assert.deepEqual(j.latest_tags, ['v2.0.0']);
-  assert.equal(j.example, 'https://license-as-of.jarbaslabs.dev/api/asof?repo=acme/evil&tag=v2.0.0&date=2026-12-20');
+  assert.equal(j.example, 'https://license-as-of.factota.dev/api/asof?repo=acme/evil&tag=v2.0.0&date=2026-12-20');
   const { resolveTag } = await import('../src/fetch.js');
   const e = await resolveTag('acme/evil', '2026-12-20', f).catch((x) => x);
   assert.equal(e.status, 503); // forged hit marker on a non-200 does not matter (status checked first)
@@ -234,7 +234,7 @@ test('quota example prefers version-like tags (Vault sdk/v0.26.0 is not a releas
     return new Response('', { status: 404 });
   };
   const j = await (await handle(req('/api/asof?repo=hashicorp/vault&date=2026-09-20'), env, { f, cache: null })).json();
-  assert.equal(j.example, 'https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/vault&tag=v2.1.1&date=2026-09-20');
+  assert.equal(j.example, 'https://license-as-of.factota.dev/api/asof?repo=hashicorp/vault&tag=v2.1.1&date=2026-09-20');
 });
 
 test('git symlink LICENSE is followed once (MaxScale LICENSE.TXT -> licenses/LICENSE2402.TXT); hostile targets refused', async () => {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>License as of a date: which license did a package version have on a given date? | License As-Of</title>
 <meta name="description" content="Check which license a package version had on any date. Reads the LICENSE at the git tag and the release date, and computes the BUSL, FSL and FCL change date. Terraform version before license change, Vault, Sentry, Directus.">
-<link rel="canonical" href="https://license-as-of.jarbaslabs.dev/">
+<link rel="canonical" href="https://license-as-of.factota.dev/">
 <style>
   :root { color-scheme: light dark; --fg: #111; --bg: #fff; --mut: #555; --acc: #067a3e; --on-acc: #fff; }
   @media (prefers-color-scheme: dark) { :root { --fg: #eee; --bg: #111; --mut: #aaa; --acc: #4d9; --on-acc: #111; } }
@@ -28,10 +28,10 @@
 .tags{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:0 .75rem}.tags a{display:inline-block;min-height:44px;padding:.6rem .4rem;box-sizing:border-box}
 </style>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"License As-Of","url":"https://license-as-of.jarbaslabs.dev/",
+{"@context":"https://schema.org","@type":"WebApplication","name":"License As-Of","url":"https://license-as-of.factota.dev/",
  "applicationCategory":"DeveloperApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
  "description":"License as of a date: which license a package version had on a given date, with the LICENSE text at the tag as proof.",
- "publisher":{"@type":"Organization","name":"Jarbas Labs","url":"https://jarbaslabs.dev/"}}
+ "publisher":{"@type":"Organization","name":"Factota","url":"https://factota.dev/"}}
 </script>
 </head>
 <body>
@@ -67,15 +67,15 @@
 <h2>API and MCP (free, no key)</h2>
 <p>JSON API: <code>GET /api/asof?repo=hashicorp/terraform&amp;tag=v1.6.0&amp;date=2026-12-30</code> (optional <code>path</code> for a license file in a subfolder). No version at hand? Send only the date, <code>GET /api/asof?repo=hashicorp/vault&amp;date=2023-09-01</code>, and it uses the highest-version release published on or before that date (<code>tag_resolved</code> in the answer). <a href="/openapi.json">OpenAPI</a>.</p>
 <p>Remote MCP server (streamable HTTP), one tool <code>license_as_of</code>:</p>
-<pre>{ "mcpServers": { "license-as-of": { "type": "http", "url": "https://license-as-of.jarbaslabs.dev/mcp" } } }</pre>
-<p>Claude Code: <code>claude mcp add --transport http license-as-of https://license-as-of.jarbaslabs.dev/mcp</code></p>
+<pre>{ "mcpServers": { "license-as-of": { "type": "http", "url": "https://license-as-of.factota.dev/mcp" } } }</pre>
+<p>Claude Code: <code>claude mcp add --transport http license-as-of https://license-as-of.factota.dev/mcp</code></p>
 <p>Setup for Claude, Cursor and VS Code, with a real answer: <a href="/mcp-server">License As-Of MCP server</a>.</p>
 
 <h2>How it works</h2>
 <p>Privacy. With JavaScript on, the check runs in your browser: it reads the license file and the release date straight from GitHub, and your query is not sent to us. Without JavaScript, or when you open a shared /check link, the query goes through our server, which reads the same files from GitHub and keeps only that public GitHub data in a cache for up to 1 day. We do not store who asked, and there are no cookies (the home page only counts visits; the server (API, MCP and /check links) counts calls by type and client name, such as node or curl, without IP, repo, tag or the date you asked about). BUSL 1.1: the Change Date is the date in the parameters or the fourth anniversary of publication, whichever comes first. FSL and FCL: second anniversary.</p>
 <p>This is information, not legal advice. Always read the quoted text.</p>
 </main>
-<footer>By <a href="https://jarbaslabs.dev/">Jarbas Labs</a>. <a href="/mcp-server">MCP server</a>. MCP connector listed on <a href="https://glama.ai/mcp/connectors/dev.jarbaslabs.license-as-of/license-as-of">Glama</a>.</footer>
+<footer>By <a href="https://factota.dev/">Factota</a>. <a href="/mcp-server">MCP server</a>. MCP connector listed on <a href="https://glama.ai/mcp/connectors/dev.jarbaslabs.license-as-of/license-as-of">Glama</a>.</footer>
 
 <script type="module" src="/home.js"></script>
 <!--BEACON-->
