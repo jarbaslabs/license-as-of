@@ -18,7 +18,7 @@ done
 
 REPO="${LAO_REPO:-}"; TAG="${LAO_TAG:-}"; DATE="${LAO_DATE:-}"; LPATH="${LAO_PATH:-}"
 ALLOW="${LAO_ALLOW:-}"; FOU="${LAO_FAIL_ON_UNKNOWN:-false}"
-API="${LAO_API_URL:-https://license-as-of.jarbaslabs.dev}"; API="${API%/}"
+API="${LAO_API_URL:-https://license-as-of.factota.dev}"; API="${API%/}"
 
 if ! [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
   err "input 'repo' must be owner/name, e.g. hashicorp/terraform (got '${REPO}')."; exit 2
@@ -42,7 +42,7 @@ URL="$API/api/asof?repo=$(enc "$REPO")"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 # Our own self-test (this repo's CI, or test.sh) identifies itself so usage counts only real users.
 UA="license-as-of-action/1"
-if [ "${GITHUB_REPOSITORY:-}" = "jarbaslabs/license-as-of" ] || [ "${LAO_SELFTEST:-}" = "1" ]; then UA="license-as-of-action-selftest/1"; fi
+if [ "${GITHUB_REPOSITORY:-}" = "factotalabs/license-as-of" ] || [ "${LAO_SELFTEST:-}" = "1" ]; then UA="license-as-of-action-selftest/1"; fi
 call() {
   curl -sS --max-time 30 -A "$UA" -D "$TMP/h" -o "$TMP/b" -w '%{http_code}' "$URL" 2>"$TMP/e" || echo "000"
 }
@@ -113,5 +113,5 @@ summary "| License on $QDATE | **${LIC:-unknown}** ($STATUS) |"
 summary "| Proof | $(md "$PROOF") |"
 [ -n "$WARN" ] && summary "| Warning | $(md "$WARN") |"
 summary ""
-summary "Checked with [License As-Of](https://license-as-of.jarbaslabs.dev) by Jarbas Labs."
+summary "Checked with [License As-Of](https://license-as-of.factota.dev) by Factota."
 exit $RC

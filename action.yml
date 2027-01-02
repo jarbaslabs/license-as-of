@@ -1,6 +1,6 @@
 name: License As-Of
 description: Fail the build if a pinned GitHub dependency (repo + tag) is not under an allowed license. Shows the BUSL Change Date.
-author: Jarbas Labs
+author: Factota
 branding:
   icon: shield
   color: blue
@@ -31,7 +31,7 @@ inputs:
   api-url:
     description: License As-Of API base URL.
     required: false
-    default: https://license-as-of.jarbaslabs.dev
+    default: https://license-as-of.factota.dev
 outputs:
   license:
     description: SPDX id of the license on the date (empty if unknown)
