@@ -3,7 +3,8 @@
 set -uo pipefail
 
 # Strip control chars (newlines included) so values cannot add GITHUB_OUTPUT lines or workflow commands.
-clean() { printf '%s' "$1" | tr -d '\000-\037\177' | head -c "${2:-300}"; }
+# Also break the legacy '##[cmd]' form, which the runner matches anywhere in a line (not only at the start).
+clean() { printf '%s' "$1" | tr -d '\000-\037\177' | sed -e 's/##\[/# #[/g' | head -c "${2:-300}"; }
 # Workflow command data escaping (%, CR, LF), per GitHub docs.
 wcmd() { clean "$1" 2000 | sed -e 's/%/%25/g'; }
 err() { echo "::error title=License As-Of::$(wcmd "$*")"; echo "License As-Of: $(clean "$*" 2000)" >&2; }

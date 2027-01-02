@@ -63,6 +63,8 @@ Privacy: the Action sends only the repo, tag, date and path you give it to https
 
 A branch name or commit id instead of a release tag gives a warning: GitHub serves commits from any fork under the parent's URLs, so only a tag proves what the owner published.
 
+`@v1` follows fixes. If your policy requires pinned third-party actions, pin the commit instead: `factotalabs/license-as-of@cc569df06d9c45a47d1250b4c373302eb77d6e9a # v1.0.3`.
+
 ```yaml
 - uses: factotalabs/license-as-of@v1
   with:

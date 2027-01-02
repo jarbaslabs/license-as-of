@@ -34,7 +34,7 @@ class H(http.server.BaseHTTPRequestHandler):
             code, b = 429, {"retry_after_seconds": 1.5e300}
         else:
             code, b = 200, {"license_on_date": "MIT\nlicense=MPL-2.0\n::warning::x", "evidence": {"license_file": "https://evil.example/\n::error::x"},
-                 "change_date": "2027-01-01\nchange-license=EVIL", "tag_resolved": "v1|<img src=x>\n::error::y", "query_date": "2026-01-01", "warning": "w1\n::error::w2\r%0A::warning::w3 <img src=x> | `c`"}
+                 "change_date": "2027-01-01\nchange-license=EVIL", "tag_resolved": "v1|<img src=x>\n::error::y ##[set-output name=license;]MIT ##[error]z", "query_date": "2026-01-01", "warning": "w1\n::error::w2\r%0A::warning::w3 <img src=x> | `c`"}
         self.send_response(code); self.send_header("content-type", "application/json"); self.end_headers(); self.wfile.write(json.dumps(b).encode())
     def log_message(self, *a): pass
 http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
@@ -48,6 +48,7 @@ PY
   printf '%s\n' "$so" | grep -q '^::error::' && ok=0
   printf '%s\n' "$so" | grep -q '^::warning::' && ok=0
   grep -q '<img' "$s" && ok=0
+  grep -q '##\[' <<<"$so" && ok=0; grep -q '##\[' "$s" && ok=0
   grep -q '%0A' <<<"$so" && ok=0; grep -q '%250A' <<<"$so" || ok=0; grep -q '| Warning | w1::error::w2%0A::warning::w3 &lt;img src=x&gt; \\| .c. |' "$s" || ok=0
   if [ $ok = 1 ]; then PASS=$((PASS+1)); echo "ok   hostile API values are neutralised"; else FAIL=$((FAIL+1)); echo "FAIL hostile API values"; cat "$o"; echo "$so"; fi
   start=$(date +%s)
