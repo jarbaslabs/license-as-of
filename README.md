@@ -1,45 +1,45 @@
 # License As-Of
 
-[![jarbaslabs/license-as-of MCP server](https://glama.ai/mcp/servers/jarbaslabs/license-as-of/badges/score.svg)](https://glama.ai/mcp/servers/jarbaslabs/license-as-of)
+[![factotalabs/license-as-of MCP server](https://glama.ai/mcp/servers/factotalabs/license-as-of/badges/score.svg)](https://glama.ai/mcp/servers/factotalabs/license-as-of)
 
-Which license did package X version Y have on date D, with proof. By Jarbas Labs.
+Which license did package X version Y have on date D, with proof. By Factota.
 
-Live: https://license-as-of.jarbaslabs.dev (free, no key)
+Live: https://license-as-of.factota.dev (free, no key)
 
-**Install the MCP server in one click** (remote, no key, no account; all clients on [the install page](https://license-as-of.jarbaslabs.dev/mcp-server)):
+**Install the MCP server in one click** (remote, no key, no account; all clients on [the install page](https://license-as-of.factota.dev/mcp-server)):
 
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=license-as-of&config=eyJ1cmwiOiJodHRwczovL2xpY2Vuc2UtYXMtb2YuamFyYmFzbGFicy5kZXYvbWNwIn0%3D)
-[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_MCP_server-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=license-as-of&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Flicense-as-of.jarbaslabs.dev%2Fmcp%22%7D)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_MCP_server-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=license-as-of&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Flicense-as-of.factota.dev%2Fmcp%22%7D)
 
-- JSON API: `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/terraform&tag=v1.6.0&date=2026-12-30`
-  ([OpenAPI](https://license-as-of.jarbaslabs.dev/openapi.json)). Tag optional with a date:
-  `GET https://license-as-of.jarbaslabs.dev/api/asof?repo=hashicorp/vault&date=2023-09-01` (highest-version release
+- JSON API: `GET https://license-as-of.factota.dev/api/asof?repo=hashicorp/terraform&tag=v1.6.0&date=2026-12-30`
+  ([OpenAPI](https://license-as-of.factota.dev/openapi.json)). Tag optional with a date:
+  `GET https://license-as-of.factota.dev/api/asof?repo=hashicorp/vault&date=2023-09-01` (highest-version release
   published on or before the date, returned as `tag_resolved`; `converts: false` = the license never converts).
-- No-JS form and shareable link: `https://license-as-of.jarbaslabs.dev/check?repo=hashicorp/terraform&tag=v1.6.0`
+- No-JS form and shareable link: `https://license-as-of.factota.dev/check?repo=hashicorp/terraform&tag=v1.6.0`
   (rendered by the Worker, noindex). With JS the home page still looks up straight from your browser to GitHub.
-- Remote MCP server (streamable HTTP): `https://license-as-of.jarbaslabs.dev/mcp`, tool `license_as_of(repo, tag?, date?, path?)` (send tag, date or both; annotated read-only, idempotent, open-world).
-  In the official MCP Registry as `dev.jarbaslabs.license-as-of/license-as-of`.
-- Answers: [BUSL Change Date checker](https://license-as-of.jarbaslabs.dev/busl-change-date-checker),
-  [Terraform last MPL version](https://license-as-of.jarbaslabs.dev/terraform-last-mpl-version),
-  [Vault](https://license-as-of.jarbaslabs.dev/vault-last-mpl-version),
-  [Redis last BSD version](https://license-as-of.jarbaslabs.dev/redis-last-bsd-version),
-  [Elasticsearch last Apache version](https://license-as-of.jarbaslabs.dev/elasticsearch-last-apache-version),
-  [CockroachDB BUSL Change Date by version](https://license-as-of.jarbaslabs.dev/cockroachdb-busl-change-date),
-  [Akka license change (last Apache version)](https://license-as-of.jarbaslabs.dev/akka-license-change),
-  [MongoDB license change (last AGPL version)](https://license-as-of.jarbaslabs.dev/mongodb-license-change),
-  [MinIO license change (last Apache version)](https://license-as-of.jarbaslabs.dev/minio-license-change),
-  [Consul license change (last MPL version)](https://license-as-of.jarbaslabs.dev/consul-license-change),
-  [Grafana license change (last Apache version)](https://license-as-of.jarbaslabs.dev/grafana-license-change),
-  [n8n Sustainable Use License (last Commons Clause version)](https://license-as-of.jarbaslabs.dev/n8n-sustainable-use-license).
-- AI Catalog: https://license-as-of.jarbaslabs.dev/.well-known/ai-catalog.json
+- Remote MCP server (streamable HTTP): `https://license-as-of.factota.dev/mcp`, tool `license_as_of(repo, tag?, date?, path?)` (send tag, date or both; annotated read-only, idempotent, open-world).
+  In the official MCP Registry as `dev.factota.license-as-of/license-as-of`.
+- Answers: [BUSL Change Date checker](https://license-as-of.factota.dev/busl-change-date-checker),
+  [Terraform last MPL version](https://license-as-of.factota.dev/terraform-last-mpl-version),
+  [Vault](https://license-as-of.factota.dev/vault-last-mpl-version),
+  [Redis last BSD version](https://license-as-of.factota.dev/redis-last-bsd-version),
+  [Elasticsearch last Apache version](https://license-as-of.factota.dev/elasticsearch-last-apache-version),
+  [CockroachDB BUSL Change Date by version](https://license-as-of.factota.dev/cockroachdb-busl-change-date),
+  [Akka license change (last Apache version)](https://license-as-of.factota.dev/akka-license-change),
+  [MongoDB license change (last AGPL version)](https://license-as-of.factota.dev/mongodb-license-change),
+  [MinIO license change (last Apache version)](https://license-as-of.factota.dev/minio-license-change),
+  [Consul license change (last MPL version)](https://license-as-of.factota.dev/consul-license-change),
+  [Grafana license change (last Apache version)](https://license-as-of.factota.dev/grafana-license-change),
+  [n8n Sustainable Use License (last Commons Clause version)](https://license-as-of.factota.dev/n8n-sustainable-use-license).
+- AI Catalog: https://license-as-of.factota.dev/.well-known/ai-catalog.json
 
 Limit: 20 lookups per minute per IP (HTTP 429 with Retry-After). Information, not legal advice.
 
-Add to Claude Code: `claude mcp add --transport http license-as-of https://license-as-of.jarbaslabs.dev/mcp`
+Add to Claude Code: `claude mcp add --transport http license-as-of https://license-as-of.factota.dev/mcp`
 
 ## Try it on Glama
 
-The [Glama listing](https://glama.ai/mcp/servers/jarbaslabs/license-as-of) lets you browse the tool, check its quality score and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector).
+The [Glama listing](https://glama.ai/mcp/servers/factotalabs/license-as-of) lets you browse the tool, check its quality score and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector).
 
 Reads the license file at the git tag plus the tag's release date and computes the conversion:
 - BUSL 1.1: Change Date = the fixed date in the parameters or the 4th anniversary of publication, whichever comes first
@@ -59,12 +59,12 @@ Reads the license file at the git tag plus the tag's release date and computes t
 
 Check the license of a pinned GitHub dependency (repo + tag) in CI, with proof. Fails if it is not in your allow list, and shows when a BUSL version turns open source (Change Date). No token, no account.
 
-Privacy: the Action sends only the repo, tag, date and path you give it to https://license-as-of.jarbaslabs.dev (no code, no token, no secrets). `v1` is the Action's version, separate from the API's.
+Privacy: the Action sends only the repo, tag, date and path you give it to https://license-as-of.factota.dev (no code, no token, no secrets). `v1` is the Action's version, separate from the API's.
 
 A branch name or commit id instead of a release tag gives a warning: GitHub serves commits from any fork under the parent's URLs, so only a tag proves what the owner published.
 
 ```yaml
-- uses: jarbaslabs/license-as-of@v1
+- uses: factotalabs/license-as-of@v1
   with:
     repo: hashicorp/terraform
     tag: v1.6.0
@@ -81,7 +81,7 @@ That step fails: `hashicorp/terraform@v1.6.0 is BUSL-1.1, not in allow list (MPL
 | `path` | | license file in a subfolder (monorepos) |
 | `allow` | | allowed SPDX ids, comma or line separated; empty = never fail on license |
 | `fail-on-unknown` | `false` | fail when the license text is not recognised |
-| `api-url` | `https://license-as-of.jarbaslabs.dev` | API base URL |
+| `api-url` | `https://license-as-of.factota.dev` | API base URL |
 
 Outputs: `license` (SPDX), `proof-url` (the LICENSE file at that tag), `change-date`, `change-license`. A short table goes to the job summary.
 
@@ -89,7 +89,7 @@ Report only, and use the Change Date later in the job:
 
 ```yaml
 - id: lic
-  uses: jarbaslabs/license-as-of@v1
+  uses: factotalabs/license-as-of@v1
   with: { repo: hashicorp/terraform, tag: v1.6.0 }
 - env:
     CD: ${{ steps.lic.outputs.change-date }}
